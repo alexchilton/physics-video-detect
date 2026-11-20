@@ -196,6 +196,25 @@ def vript_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
     return rows
 
 
+def nexar_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
+    """Real dashcam collisions: the 5 s window [event - 3.5 s, event + 1.5 s] of each Nexar clip."""
+    root = root or C.RAW / "nexar"
+    sel_file = root / "selection.json"
+    if not sel_file.exists():
+        return []
+    rows = []
+    for s in tqdm(json.loads(sel_file.read_text()), desc="normalise nexar"):
+        src = Path(s["path"])
+        cid = _clip_id("nexar", s["member"])
+        dst = C.CLIPS / "nexar" / f"{cid}.mp4"
+        if rebuild or not dst.exists():
+            normalise(src, dst, start=max(0.0, s["time_of_event"] - 3.5))
+        rows.append(_row(src, dst, clip_id=cid, label="real", source="nexar", generator="real_dashcam",
+                         scenario="dashcam:crash", keywords="collision", caption=s["caption"], topic="crash",
+                         group=f"nexar:{s['member']}", pair_id=None))
+    return rows
+
+
 ID_RE = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 
 
@@ -243,7 +262,7 @@ def generated_matched_rows(piq_rows: list[dict], folder: Path | None = None, reb
 
 def build_manifest(rebuild: bool = False) -> pd.DataFrame:
     piq = physics_iq_rows(rebuild=rebuild)
-    rows = piq + vript_rows(rebuild=rebuild) + genvidbench_rows(rebuild=rebuild) + generated_matched_rows(piq, rebuild=rebuild)
+    rows = piq + vript_rows(rebuild=rebuild) + nexar_rows(rebuild=rebuild) + genvidbench_rows(rebuild=rebuild) + generated_matched_rows(piq, rebuild=rebuild)
     df = pd.DataFrame(rows, columns=MANIFEST_COLUMNS)
     df.to_csv(C.MANIFEST, index=False)
     return df
@@ -270,9 +289,9 @@ def load_manifest(quick: bool = False, n_quick: int = 12, seed: int = C.SEED) ->
     topics = [t for t in C.TOPIC_ORDER if t != "other"]
     fake = df[df.label == "fake"]
     gens = sorted(fake.generator.unique())
-    fake_q = pd.DataFrame(round_robin([fake[(fake.topic == t) & (fake.generator == g)] for t in topics for g in gens],
+    fake_q = pd.DataFrame(round_robin([fake[(fake.topic == t) & (fake.generator == g)] for g in gens for t in topics],
                                       n_quick // 2))
-    web = df[df.source == "vript"]
+    web = df[df.source.isin(["vript", "nexar"])]
     web_q = pd.DataFrame(round_robin([web[web.topic == t] for t in fake_q.topic.unique()], n_quick // 2))
     piq = df[df.source == "physics_iq"]
     both = piq.groupby(["pair_id", "perspective"]).filter(lambda d: d["take_num"].nunique() == 2)
