@@ -248,7 +248,7 @@ print(len(df), "clips:", df.groupby(["label", "category"]).size().to_dict(), "| 
 # Both methods on a few clips: how much do they agree, and do the *features* agree?
 
 # %%
-sub = df.groupby("label", group_keys=False).apply(lambda d: d.sample(min(len(d), 3), random_state=0))
+sub = df.sample(frac=1, random_state=0).groupby("label").head(3)
 cmp_rows = []
 for _, r in sub.iterrows():
     fr, fr_raft, _ = FT.clip_flow(r, VIEW, "raft")
@@ -311,6 +311,7 @@ feat[["generator", "category"] + FEATS[:6]].head()
 cats = [c for c in ["gas", "liquid", "non_fluid"] if c in set(feat.category)]
 fig, ax = plt.subplots(1, len(cats), figsize=(5 * len(cats), 3.8), squeeze=False)
 for a, cat in zip(ax[0], cats):
+    medians = []
     for lab, c in [("real", viz.REAL_C), ("fake", viz.FAKE_C)]:
         specs = []
         for _, r in feat[(feat.category == cat) & (feat.label == lab)].iterrows():
@@ -319,8 +320,10 @@ for a, cat in zip(ax[0], cats):
             specs.append(E / E.sum())
             a.loglog(k, E / E.sum(), color=c, alpha=0.15, lw=0.8)
         if specs:
-            a.loglog(k, np.median(specs, 0), color=c, lw=2.5, label=f"{lab} median (n={len(specs)})")
-    a.loglog(k[3:], 0.5 * (k[3:] / k[3]) ** (-5 / 3) * np.median(specs, 0)[3], "k--", lw=1, label="−5/3")
+            medians.append(np.median(specs, 0))
+            a.loglog(k, medians[-1], color=c, lw=2.5, label=f"{lab} median (n={len(specs)})")
+    if medians:
+        a.loglog(k[3:], 0.5 * (k[3:] / k[3]) ** (-5 / 3) * medians[0][3], "k--", lw=1, label="−5/3")
     a.axvspan(4, k.max() / 4, color="#edf2f7", zorder=0)
     a.set(title=cat, xlabel="k (cycles per short side)", ylabel="E(k) / ΣE"); a.legend(fontsize=8)
 plt.tight_layout(); plt.savefig(OUT / "spectra.png", dpi=120); plt.show()

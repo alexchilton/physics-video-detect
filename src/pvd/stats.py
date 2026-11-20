@@ -21,7 +21,9 @@ def cohens_d(a: np.ndarray, b: np.ndarray) -> float:
     if len(a) < 2 or len(b) < 2:
         return np.nan
     sp = np.sqrt(((len(a) - 1) * a.var(ddof=1) + (len(b) - 1) * b.var(ddof=1)) / (len(a) + len(b) - 2))
-    return float((b.mean() - a.mean()) / (sp + 1e-12))
+    if sp < 1e-9:          # a constant feature (e.g. native resolution of all real clips): d is undefined
+        return np.nan
+    return float((b.mean() - a.mean()) / sp)
 
 
 def _resample_idx(groups: np.ndarray | None, n: int, rng) -> np.ndarray:

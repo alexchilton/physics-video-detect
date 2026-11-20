@@ -1,0 +1,29 @@
+# Ideas ledger
+
+One line per mechanism: what it is, where it came from, and whether we could have derived it, from what.
+Status: `done` (in a notebook), `open` (not started), `null` (tested, did not help, with its number).
+
+## From the papers (see `docs/papers.md`)
+
+- Latent prediction error as a plausibility signal (Garrido 2025). Derivable: yes, the V-JEPA training loss is already a prediction error. Status: done (02).
+- Cosine distance instead of L1 (Yuan 2026). Derivable: no; it needs a test. Status: done as an ablation in 02 (`jepa_cos_*`).
+- Max over windows for a single clip, mean for paired comparisons (Garrido). Derivable: only after seeing that pairs cancel clip-level offsets. Status: done (both reported).
+- Representation straightening, real video has straighter latent trajectories (ReStraV). Derivable: partly, from "real motion is smooth in latent space". Status: done (04).
+- ReStraV is blind to time reversal, surprise should not be. Derivable: yes, turning angles are symmetric under reversal. Status: done (04 toy, 02 reversed control).
+- Second real take as the 100-point reference (Physics-IQ). Derivable: yes, from needing a noise ceiling. Status: done (take-1 vs take-2 noise floor in 01, 02).
+- JEPA-SCORE, density from encoder-Jacobian singular values. Derivable: no, it needs the anti-collapse theory. Status: open (cost: Jacobian SVD per frame; measure first).
+- Re-plot Garrido's IntPhys surprises as a reference curve. Status: open (check that the repo archive holds raw surprises).
+- Noise-stream fusion beside a semantic backbone (MoE-JEPA). Derivable: yes, generators leave high-frequency traces. Status: open; our `img_hi_frac` nuisance feature is a crude version.
+
+## Our own
+
+- The HF `VJEPA2Model.forward` leaks the future into the context tokens; encode the context alone. Derived from reading `modeling_vjepa2.py`. Status: done; check on paper-smoke: two-pass L1 0.493, leaky one-pass 0.503.
+- Integer-only fps decimation: duplicated or unevenly dropped frames create fake flicker at fps/2. Derived from the flow definition. Status: done (00).
+- A common view (8 fps, 14 frames, 256 px) so max-over-windows does not grow with clip length. Derived from max being monotone in the number of windows. Status: done.
+- Nuisance baselines (sharpness, resolution, brightness) in every results table. Derived from the 4K-real vs 256-px-fake format gap. Status: done (01, 03).
+- The same heuristic mask for real and fake; Physics-IQ masks only score it. Derived from "a mask that exists only for one class is a label". Status: done (01).
+- A toy smoke simulator with four fakes, each breaking one law (swim, flicker, smooth, sink), gives every feature a known answer. Status: done (01, 02).
+- A hidden-cut control (play frames 0–39, then jump to 64) as an IntPhys-style teleport on real footage. Status: done (02).
+- Saliency sanity check: Grad-CAM with permuted probe weights (Adebayo 2018). Status: done (04).
+- Blur-matching: degrade real clips to each generator's native resolution and blur, then re-measure, to remove the sharpness confound directly. Status: open; cheapest next test of whether physics survives without format.
+- Matched image-to-video fakes from Physics-IQ switch frames: the experiment that actually decides. Status: open (needs your generated clips).

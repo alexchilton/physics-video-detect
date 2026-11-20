@@ -114,9 +114,22 @@ def physics_iq_rows(root: Path | None = None, rebuild: bool = False) -> list[dic
     root = root or C.RAW / "physics_iq"
     rows = []
     vids = sorted((root / "split-videos" / "testing").rglob("*.mp4"))
+    # 40 of 198 take-2 files in the Physics-IQ bucket are byte-identical copies of take 1
+    # (measured 2026-11-20 via the bucket's md5 metadata). A copy is not a second take: it would
+    # fake a zero noise floor. Such take-2 files are dropped.
+    md5 = {src: hashlib.md5(src.read_bytes()).hexdigest() for src in vids}
+    take1 = {}
+    for src in vids:
+        p = parse_piq_name(src.name)
+        if p and p["take"] == 1:
+            take1[(p["id"], p["perspective"])] = md5[src]
+    dropped = []
     for src in tqdm(vids, desc="normalise physics-iq"):
         p = parse_piq_name(src.name)
         if not p:
+            continue
+        if p["take"] == 2 and take1.get((p["id"] - N_PIQ_SCENES, p["perspective"])) == md5[src]:
+            dropped.append(src.name)
             continue
         cid = _clip_id("piq", p["id"])
         dst = C.CLIPS / "physics_iq" / f"{cid}.mp4"
@@ -128,6 +141,7 @@ def physics_iq_rows(root: Path | None = None, rebuild: bool = False) -> list[dic
                          perspective=p["perspective"], category=piq_category(p["scenario"]),
                          keywords="", caption=p["scenario"].replace("-", " "),
                          group=f"piq:{p['scenario']}", pair_id=f"piq{scene_id:04d}"))
+    print(f"Physics-IQ: dropped {len(dropped)} take-2 files that are byte-identical to take 1")
     return rows
 
 
@@ -207,19 +221,33 @@ def build_manifest(rebuild: bool = False) -> pd.DataFrame:
 
 
 def load_manifest(quick: bool = False, n_quick: int = 10, seed: int = C.SEED) -> pd.DataFrame:
-    """Manifest, optionally cut to a balanced QUICK subset (half real, half fake when possible)."""
+    """Manifest, optionally cut to a QUICK subset stratified by category.
+
+    QUICK takes about n_quick/2 fakes (round-robin over generator x category) and about n_quick/2
+    real clips as take-1/take-2 PAIRS (round-robin over category), so the noise-floor plots still have pairs.
+    """
     df = pd.read_csv(C.MANIFEST)
     if not quick:
         return df
-    real, fake = df[df.label == "real"], df[df.label == "fake"]
-    k_fake = min(len(fake), n_quick // 2)
-    # QUICK keeps take-1/take-2 pairs together so the noise-floor plot still has pairs.
-    real_pairs = real[real["take_num"] == 1].sample(min(len(real[real["take_num"] == 1]), max(1, (n_quick - k_fake) // 2)),
-                                             random_state=seed)
-    real_q = real[real.pair_id.isin(real_pairs.pair_id)]
-    fake_q = fake.groupby("generator", group_keys=False).apply(
-        lambda g: g.sample(min(len(g), max(1, k_fake // fake.generator.nunique())), random_state=seed)
-    ) if k_fake else fake.iloc[:0]
+    rng = np.random.default_rng(seed)
+    cats = ["gas", "liquid", "non_fluid"]
+
+    def round_robin(cells: list[pd.DataFrame], k: int) -> list:
+        cells = [c.sample(frac=1, random_state=seed) for c in cells if len(c)]
+        out, i = [], 0
+        while len(out) < k and any(len(c) > i for c in cells):
+            out += [c.iloc[i] for c in cells if len(c) > i][: k - len(out)]
+            i += 1
+        return out
+
+    fake = df[df.label == "fake"]
+    fake_cells = [fake[(fake.generator == g) & (fake.category == c)] for c in cats for g in sorted(fake.generator.unique())]
+    fake_q = pd.DataFrame(round_robin(fake_cells, n_quick // 2))
+    real = df[(df.label == "real") & df.pair_id.notna()]
+    pair_ids = real.groupby("pair_id").filter(lambda d: d["take_num"].nunique() == 2)
+    pair_cells = [pair_ids[pair_ids.category == c].drop_duplicates(["pair_id", "perspective"]) for c in cats]
+    chosen = pd.DataFrame(round_robin(pair_cells, max(1, (n_quick - len(fake_q)) // 2)))
+    real_q = real.merge(chosen[["pair_id", "perspective"]], on=["pair_id", "perspective"])
     return pd.concat([real_q, fake_q]).reset_index(drop=True)
 
 

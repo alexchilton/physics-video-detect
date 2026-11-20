@@ -58,7 +58,7 @@ def build(name: str | None = None, execute: bool = False) -> None:
         print("built", dst.relative_to(ROOT), f"({len(nb.cells)} cells)")
         if execute:
             env = os.environ | {"PYTHONUNBUFFERED": "1"}
-            r = subprocess.run([sys.executable, "-m", "jupyter", "nbconvert", "--to", "notebook", "--execute",
+            r = subprocess.run([sys.executable, "-m", "nbconvert", "--to", "notebook", "--execute",
                                 "--inplace", "--ExecutePreprocessor.timeout=-1",
                                 "--ExecutePreprocessor.kernel_name=pvd", str(dst)], cwd=OUT, env=env)
             if r.returncode:

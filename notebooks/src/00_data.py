@@ -224,7 +224,7 @@ if SUSPICIOUS.endswith("toy_suspicious_swim.mp4") and not os.path.exists(SUSPICI
 row = data.ingest_single(SUSPICIOUS)
 print({k: row[k] for k in ["clip_id", "path", "native_w", "native_h", "native_fps", "fps", "n_frames"]})
 display(Video(str(C.ROOT / row["path"]), width=320, embed=True))
-(C.OUTPUTS / "suspicious.json").write_text(json.dumps({"source": SUSPICIOUS, "row": row}, default=str))
+_ = (C.OUTPUTS / "suspicious.json").write_text(json.dumps({"source": SUSPICIOUS, "row": row}, default=str))
 
 # %% [markdown]
 # ## 10 · QUICK subset used by the later notebooks

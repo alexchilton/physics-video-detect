@@ -279,7 +279,7 @@ if QUICK:
     GRID = GRID[:3]
 sens_df = pd.read_csv(C.MANIFEST)
 sens_df = sens_df[(sens_df.source.isin(["physics_iq", "self_generated"])) & (sens_df.category != "non_fluid")]
-sens_df = sens_df.groupby("category", group_keys=False).apply(lambda d: d.sample(min(len(d), 3 if QUICK else 12), random_state=0))
+sens_df = sens_df.sample(frac=1, random_state=0).groupby("category").head(3 if QUICK else 12)
 sens = []
 for cfg in GRID:
     s = J.surprise_for_manifest(sens_df, cfg, FT.NATIVE)
