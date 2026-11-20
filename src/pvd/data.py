@@ -22,7 +22,7 @@ from .download import N_PIQ_SCENES, keywords_in, parse_piq_name
 
 MANIFEST_COLUMNS = [
     "clip_id", "path", "label", "source", "generator", "scenario", "scenario_id", "take_num",
-    "perspective", "category", "keywords", "caption", "group", "pair_id",
+    "perspective", "topic", "keywords", "caption", "group", "pair_id",
     "native_w", "native_h", "native_fps", "native_duration", "fps", "n_frames", "upscale", "src_path",
 ]
 
@@ -88,13 +88,19 @@ def _clip_id(*parts) -> str:
     return hashlib.sha1("|".join(map(str, parts)).encode()).hexdigest()[:10]
 
 
-def piq_category(scenario: str) -> str:
-    """gas (smoke, flame), liquid, or non_fluid (solid mechanics, optics, magnetism)."""
+PIQ_RIGID = re.compile(r"ball|domino|fall|roll|collid|block|marble|cradle|weight|duck|stack|train|mug-breaks|orange|paper")
+
+
+def piq_topic(scenario: str) -> str:
+    """Physics-IQ scene -> topic: gas (smoke, flame), liquid, falling_rigid (balls, dominos,
+    collisions, falling objects), or other (optics, magnetism, static scenes)."""
     if scenario in C.SMOKE_SCENARIOS:
         return "gas"
     if scenario in C.LIQUID_SCENARIOS:
         return "liquid"
-    return "non_fluid"
+    if PIQ_RIGID.search(scenario) and "light-on" not in scenario and "magnet" not in scenario:
+        return "falling_rigid"
+    return "other"
 
 
 def _row(src: Path, dst: Path, **meta) -> dict:
@@ -138,7 +144,7 @@ def physics_iq_rows(root: Path | None = None, rebuild: bool = False) -> list[dic
         scene_id = p["id"] if p["take"] == 1 else p["id"] - N_PIQ_SCENES   # take-1 id names the scene
         rows.append(_row(src, dst, clip_id=cid, label="real", source="physics_iq", generator="real",
                          scenario=p["scenario"], scenario_id=scene_id, take_num=p["take"],
-                         perspective=p["perspective"], category=piq_category(p["scenario"]),
+                         perspective=p["perspective"], topic=piq_topic(p["scenario"]),
                          keywords="", caption=p["scenario"].replace("-", " "),
                          group=f"piq:{p['scenario']}", pair_id=f"piq{scene_id:04d}"))
     print(f"Physics-IQ: dropped {len(dropped)} take-2 files that are byte-identical to take 1")
@@ -160,10 +166,33 @@ def genvidbench_rows(root: Path | None = None, rebuild: bool = False) -> list[di
         if rebuild or not dst.exists():
             normalise(src, dst)
         rows.append(_row(src, dst, clip_id=cid, label="fake", source="genvidbench",
-                         generator=s["generator"], scenario="web:" + s["keywords"].split(";")[0],
+                         generator=s["generator"], scenario="web:" + s["topic"],
                          keywords=s["keywords"], caption=s["caption"],
-                         category=s["category"],
+                         topic=s["topic"],
                          group=f"gvb:{s['generator']}", pair_id=None))
+    return rows
+
+
+def vript_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
+    """Real web clips (Vript, streamed prefix). Grouped by YouTube video: scenes cut from one
+    video are not independent and must stay on one side of a CV split."""
+    root = root or C.RAW / "vript"
+    sel_file = root / "selection.json"
+    if not sel_file.exists():
+        return []
+    rows = []
+    for s in tqdm(json.loads(sel_file.read_text()), desc="normalise vript"):
+        src = Path(s["path"])
+        cid = _clip_id("vript", s["member"])
+        dst = C.CLIPS / "vript" / f"{cid}.mp4"
+        try:
+            if rebuild or not dst.exists():
+                normalise(src, dst)
+            rows.append(_row(src, dst, clip_id=cid, label="real", source="vript", generator="real_web",
+                             scenario="web:" + s["topic"], keywords=s["keywords"], caption=s["caption"],
+                             topic=s["topic"], group=f"vript:{s['youtube_id']}", pair_id=None))
+        except Exception as e:  # noqa: BLE001 - a broken real clip is skipped and reported, never replaced
+            print(f"skip {src.name}: {type(e).__name__}")
     return rows
 
 
@@ -204,7 +233,7 @@ def generated_matched_rows(piq_rows: list[dict], folder: Path | None = None, reb
             normalise(src, dst)
         rows.append(_row(src, dst, clip_id=cid, label="fake", source="self_generated", generator=gen,
                          scenario=real["scenario"], scenario_id=real["scenario_id"], take_num=None,
-                         perspective=real["perspective"], category=real["category"], keywords="",
+                         perspective=real["perspective"], topic=real["topic"], keywords="",
                          caption=real["caption"], group=real["group"], pair_id=real["pair_id"]))
     if unmatched:
         print(f"WARNING: {len(unmatched)} generated clips could not be paired (name needs the 4-digit "
@@ -214,23 +243,21 @@ def generated_matched_rows(piq_rows: list[dict], folder: Path | None = None, reb
 
 def build_manifest(rebuild: bool = False) -> pd.DataFrame:
     piq = physics_iq_rows(rebuild=rebuild)
-    rows = piq + genvidbench_rows(rebuild=rebuild) + generated_matched_rows(piq, rebuild=rebuild)
+    rows = piq + vript_rows(rebuild=rebuild) + genvidbench_rows(rebuild=rebuild) + generated_matched_rows(piq, rebuild=rebuild)
     df = pd.DataFrame(rows, columns=MANIFEST_COLUMNS)
     df.to_csv(C.MANIFEST, index=False)
     return df
 
 
-def load_manifest(quick: bool = False, n_quick: int = 10, seed: int = C.SEED) -> pd.DataFrame:
-    """Manifest, optionally cut to a QUICK subset stratified by category.
+def load_manifest(quick: bool = False, n_quick: int = 12, seed: int = C.SEED) -> pd.DataFrame:
+    """Manifest, optionally cut to a QUICK subset.
 
-    QUICK takes about n_quick/2 fakes (round-robin over generator x category) and about n_quick/2
-    real clips as take-1/take-2 PAIRS (round-robin over category), so the noise-floor plots still have pairs.
+    QUICK: about n_quick/2 fakes, round-robin over topic x generator; about n_quick/2 real web
+    clips with the same topics; plus 2 Physics-IQ take-1/take-2 pairs for the noise-floor plots.
     """
     df = pd.read_csv(C.MANIFEST)
     if not quick:
         return df
-    rng = np.random.default_rng(seed)
-    cats = ["gas", "liquid", "non_fluid"]
 
     def round_robin(cells: list[pd.DataFrame], k: int) -> list:
         cells = [c.sample(frac=1, random_state=seed) for c in cells if len(c)]
@@ -240,15 +267,19 @@ def load_manifest(quick: bool = False, n_quick: int = 10, seed: int = C.SEED) ->
             i += 1
         return out
 
+    topics = [t for t in C.TOPIC_ORDER if t != "other"]
     fake = df[df.label == "fake"]
-    fake_cells = [fake[(fake.generator == g) & (fake.category == c)] for c in cats for g in sorted(fake.generator.unique())]
-    fake_q = pd.DataFrame(round_robin(fake_cells, n_quick // 2))
-    real = df[(df.label == "real") & df.pair_id.notna()]
-    pair_ids = real.groupby("pair_id").filter(lambda d: d["take_num"].nunique() == 2)
-    pair_cells = [pair_ids[pair_ids.category == c].drop_duplicates(["pair_id", "perspective"]) for c in cats]
-    chosen = pd.DataFrame(round_robin(pair_cells, max(1, (n_quick - len(fake_q)) // 2)))
-    real_q = real.merge(chosen[["pair_id", "perspective"]], on=["pair_id", "perspective"])
-    return pd.concat([real_q, fake_q]).reset_index(drop=True)
+    gens = sorted(fake.generator.unique())
+    fake_q = pd.DataFrame(round_robin([fake[(fake.topic == t) & (fake.generator == g)] for t in topics for g in gens],
+                                      n_quick // 2))
+    web = df[df.source == "vript"]
+    web_q = pd.DataFrame(round_robin([web[web.topic == t] for t in fake_q.topic.unique()], n_quick // 2))
+    piq = df[df.source == "physics_iq"]
+    both = piq.groupby(["pair_id", "perspective"]).filter(lambda d: d["take_num"].nunique() == 2)
+    keys = pd.DataFrame(round_robin([both[both.topic == t].drop_duplicates(["pair_id", "perspective"])
+                                     for t in ["gas", "falling_rigid"]], 2))
+    piq_q = both.merge(keys[["pair_id", "perspective"]], on=["pair_id", "perspective"]) if len(keys) else both.iloc[:0]
+    return pd.concat([piq_q, web_q, fake_q]).reset_index(drop=True)
 
 
 def ingest_single(path: str | Path, name: str | None = None) -> dict:
@@ -266,7 +297,7 @@ def ingest_single(path: str | Path, name: str | None = None) -> dict:
         normalise(src, dst)
     return _row(src, dst, clip_id=cid, label="unknown", source="single", generator="unknown",
                 scenario=name or src.stem, keywords=";".join(keywords_in(src.stem)), caption=src.stem,
-                category="unknown", group="single", pair_id=None)
+                topic="unknown", group="single", pair_id=None)
 
 
 def common_view(frames: np.ndarray, fps: float, target_fps: float, seconds: float | None = None) -> np.ndarray:

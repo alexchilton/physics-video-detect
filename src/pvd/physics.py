@@ -168,6 +168,31 @@ def buoyancy(flow: np.ndarray, mask: np.ndarray | None = None) -> dict:
     return {"up_cos": float(up_cos), "up_frac": float(up_frac)}
 
 
+# ---------------------------------------------------------------- trajectory of the moving region
+
+
+def trajectory_stats(flow: np.ndarray, mask: np.ndarray | None = None) -> dict:
+    """Treat the moving region as one body: its mean velocity v_t over time, and a_t = v_{t+1} - v_t.
+
+    vacc_med: median vertical acceleration, px/frame^2, positive = DOWN. A falling object in a
+              real clip shows gravity here; "floaty" generated motion shows too little.
+    jump_rel: max |a_t| / median |v_t|. A teleport, or a collision without the right impulse,
+              gives one huge velocity change.
+    acc_cv:   SD of |a_t| / mean |a_t|: how irregular the acceleration is.
+    """
+    m = mask if mask is not None else np.ones(flow.shape[:3], bool)
+    v = np.array([flow[t][m[t]].mean(0) if m[t].any() else [np.nan, np.nan] for t in range(len(flow))])
+    ok = np.isfinite(v).all(1)
+    v = v[ok]
+    if len(v) < 3:
+        return {"vacc_med": np.nan, "jump_rel": np.nan, "acc_cv": np.nan}
+    a = np.diff(v, axis=0)
+    am = np.linalg.norm(a, axis=1)
+    return {"vacc_med": float(np.median(a[:, 1])),
+            "jump_rel": float(am.max() / (np.median(np.linalg.norm(v, axis=1)) + 1e-6)),
+            "acc_cv": float(am.std() / (am.mean() + 1e-9))}
+
+
 # ---------------------------------------------------------------- intermittency
 
 
@@ -202,4 +227,5 @@ def clip_features(frames: np.ndarray, flow: np.ndarray, mask: np.ndarray | None 
     feats |= advection_residual(frames, flow, m)
     feats |= temporal_stats(flow, m, fps=fps)
     feats |= buoyancy(flow, m)
+    feats |= trajectory_stats(flow, m)
     return feats

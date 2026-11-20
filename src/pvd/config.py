@@ -39,18 +39,38 @@ LIQUID_SCENARIOS = [
 ]
 FLUID_SCENARIOS = SMOKE_SCENARIOS + LIQUID_SCENARIOS
 
-# Non-fluid Physics-IQ scenes form a CONTROL stratum: does a signal track fluids, or just real-vs-generated?
-# One perspective only (center), both takes, to keep it small.
+# Non-fluid Physics-IQ scenes: one perspective only (center), both takes, to keep the set small.
 NON_FLUID_PERSPECTIVES = ["center"]
 
-# Caption keywords for internet fakes, one list per category.
-GAS_KEYWORDS = ["smoke", "steam", "fire", "fog", "vapor", "vapour", "mist", "flame"]
-LIQUID_KEYWORDS = ["pouring", "pour", "splash", "water", "wave", "waterfall", "river", "rain", "liquid"]
-NON_FLUID_KEYWORDS = ["ball", "bounce", "bouncing", "falling", "rolling", "domino", "collide", "collision",
-                      "pendulum", "juggling", "billiard"]
-KEYWORDS = GAS_KEYWORDS + LIQUID_KEYWORDS + NON_FLUID_KEYWORDS
-# Clips kept per generator and category (3 generators x 55 = 165 fakes).
-QUOTA = {"gas": 20, "liquid": 20, "non_fluid": 15}
+# ---------------------------------------------------------------- topics (general scenes)
+# Every clip gets ONE topic: the first one in this order whose caption regex matches, or whose
+# GenVidBench semantic object label (Vehicles / People / Animals) matches. "other" is the rest.
+# Physics errors look different per topic, so every result is also reported per topic.
+TOPICS = {
+    "crash":         dict(rx=r"\b(crash|crashes|crashed|crashing|collision\w*|collid\w*|accident\w*|wreck\w*|explod\w*|explosion\w*)\b"),
+    "gas":           dict(rx=r"\b(smok\w*|steam\w*|fire|fires|flame\w*|fog|foggy|mist|misty|vapou?r)\b"),
+    "liquid":        dict(rx=r"\b(water\w*|wave\w*|pour\w*|splash\w*|river\w*|rain\w*|liquid\w*|ocean|sea|lake)\b"),
+    "falling_rigid": dict(rx=r"\b(fall\w*|fell|drop\w*|tumbl\w*|bounc\w*|ball|balls|throw\w*|kick\w*|domino\w*|roll\w*)\b"),
+    "people":        dict(rx=r"\b(man|men|woman|women|person|people|boy\w*|girl\w*|child\w*|kid\w*|player\w*|athlet\w*|dancer\w*|skater\w*|surfer\w*)\b", label="People"),
+    "animals":       dict(rx=r"\b(dog|dogs|cat|cats|horse\w*|bird\w*|fish|cow\w*|lion\w*|elephant\w*)\b", label="Animals"),
+    "vehicles":      dict(rx=r"\b(car|cars|truck\w*|bus|train\w*|motorcycl\w*|bike\w*|boat\w*|plane\w*|drift\w*|racing)\b", label="Vehicles"),
+    "other":         dict(rx=None),
+}
+TOPIC_ORDER = list(TOPICS)
+# Non-fluid compounds removed before matching ("fire hydrant" is not a fire).
+NOT_TOPIC = (r"\bfire\s*(?:hydrant|truck|engine|station|department|extinguisher|fighter|man|men)s?\b"
+             r"|\bfire(?:works?|place|fly|flies|fox|arm)\b"
+             r"|\bsmash\s+bros\w*|\bcrash\s+(?:bandicoot|course|test\s+dummy)")
+# Waves that "crash" or a sea that "collides" with rocks are liquid scenes: rewritten to "waves" first.
+WAVE_CRASH = (r"\bwaves?\s+(?:\w+\s+)?(?:crash\w*|collid\w*)|(?:crash\w*|collid\w*)\s+(?:\w+\s+){0,3}waves?\b"
+              r"|\b(?:sea|ocean|surf|water)\s+(?:\w+\s+){0,4}collid\w*")
+OBJECT_LABELS = {0: "Others", 1: "Animals", 2: "Buildings", 3: "Cartoon", 4: "Food", 5: "Game", 6: "Natures",
+                 7: "Vehicles", 8: "People", 9: "Plants"}
+
+# Clips kept per (generator, topic) for fakes and per topic for real web clips (Vript).
+QUOTA_FAKE = 8           # 3 generators x 8 topics x 8 = up to 192 fakes
+QUOTA_REAL_WEB = 20      # 8 topics x 20 = up to 160 real web clips (crash will have fewer: rare in real video)
+VRIPT_GB = 10.0          # prefix of the 49 GB Vript archive that is streamed
 MAX_GENERATED = 200      # total cap on internet fakes
 
 SEED = 0

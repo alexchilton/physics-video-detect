@@ -42,7 +42,7 @@ NATIVE = View("native", fps=16, frames=None)
 
 PHYSICS_FEATURES = ["spec_slope", "spec_hi_frac", "vort_kurt", "vort_tail3", "div_kurt", "div_tail3",
                     "div_vort_ratio", "adv_l1", "adv_dssim", "adv_ratio", "accel_rel", "flicker_peak",
-                    "hf_frac", "up_cos", "up_frac", "flow_mag_s"]
+                    "hf_frac", "up_cos", "up_frac", "vacc_med", "jump_rel", "acc_cv", "flow_mag_s"]
 NUISANCE_FEATURES = ["sharpness", "native_short", "brightness", "contrast", "img_hi_frac"]
 
 

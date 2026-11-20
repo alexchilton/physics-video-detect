@@ -134,17 +134,50 @@ GVB_ARCHIVES = [
     ("GenVidBench/6.7m/OpenAI_Sora.zip", "sora", "none"),
     ("GenVidBench/6.7m/keling.zip", "kling", "none"),
 ]
-GVB_CAPTIONS = "GenVidBench/prompt_and_semantic_label/VidProM_13k_classes.txt"
-# Whole words plus simple inflections (smoke/smoking/smoky, pour/pouring, splashes, flames).
-KW_RE = {k: re.compile(rf"\b{k}(?:s|es|y|ing|ed)?\b", re.I) for k in C.KEYWORDS}
-# Compounds where the keyword is not a fluid. Removed before matching.
-NOT_FLUID = re.compile(r"\bfire\s*(?:hydrant|truck|engine|station|department|extinguisher|fighter|man|men)s?\b"
-                       r"|\bfire(?:works?|place|fly|flies|fox|arm)\b", re.I)
+GVB_LABELS = {  # semantic-label files: id|||video id|||object_action_location|||caption
+    "vidprom": "GenVidBench/prompt_and_semantic_label/VidProM_13k_classes.txt",
+    "hdvg": "GenVidBench/prompt_and_semantic_label/HDVG_14k_classes.txt",
+    "vript": "GenVidBench/prompt_and_semantic_label/Vript_20k_classes.txt",
+}
+TOPIC_RX = {t: re.compile(d["rx"], re.I) for t, d in C.TOPICS.items() if d["rx"]}
+NOT_TOPIC = re.compile(C.NOT_TOPIC, re.I)
+WAVE_CRASH = re.compile(C.WAVE_CRASH, re.I)
+
+
+def topic_of(caption: str, object_label: str | None = None) -> tuple[str, list[str]]:
+    """First topic (in C.TOPIC_ORDER) whose regex matches the caption or whose semantic object
+    label matches. Returns (topic, matched words). 'other' if nothing matches."""
+    text = NOT_TOPIC.sub(" ", WAVE_CRASH.sub(" waves ", caption or ""))
+    for t in C.TOPIC_ORDER:
+        d = C.TOPICS[t]
+        if d["rx"]:
+            hits = sorted({m.group(0).lower() for m in TOPIC_RX[t].finditer(text)})
+            if hits:
+                return t, hits
+        if object_label and d.get("label") == object_label:
+            return t, [f"label:{object_label}"]
+    return "other", []
 
 
 def keywords_in(text: str) -> list[str]:
-    text = NOT_FLUID.sub(" ", text)
-    return [k for k, r in KW_RE.items() if r.search(text)]
+    """Matched topic words of a free-text name (used for single clips)."""
+    return topic_of(text)[1]
+
+
+def load_labels(kind: str) -> dict[str, dict]:
+    """video id -> {caption, object}. For HDVG the key is also the 5-digit row index, because
+    CogVideo/SVD file names carry the index ('00001___a truck driving ...')."""
+    out = {}
+    for ln in _hf_get(GVB_LABELS[kind]).read_text(errors="ignore").splitlines():
+        parts = ln.split("|||")
+        if len(parts) != 4:
+            continue
+        idx, vid, lab, cap = parts
+        obj = C.OBJECT_LABELS.get(int(lab.split("_")[0]), "Others") if lab.split("_")[0].isdigit() else None
+        rec = {"caption": html.unescape(cap), "object": obj, "video_id": vid}
+        out[vid] = rec
+        out[idx] = rec
+    return out
 
 
 def _hf_get(path: str) -> Path:
@@ -183,73 +216,87 @@ def extract(archive: Path, dest: Path, members: list[str]) -> None:
                        capture_output=True, check=True)
 
 
-def _caption_for(member: str, source: str, vidprom: dict[str, str]) -> str | None:
+UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+
+def _label_for(member: str, source: str, labels: dict[str, dict]) -> dict | None:
     stem = Path(member).stem
     if source == "vidprom":
-        m = re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", stem)
-        return vidprom.get(m.group(0)) if m else None
-    if source == "filename" and "___" in stem:
-        return stem.split("___", 1)[1].replace("_", " ")
+        m = UUID_RE.search(stem)
+        return labels.get(m.group(0)) if m else None
+    if source == "hdvg" and "___" in stem:
+        rec = labels.get(stem.split("___", 1)[0])
+        return rec or {"caption": stem.split("___", 1)[1].replace("_", " "), "object": None}
     return None
 
 
-def category_of(kws: list[str]) -> str:
-    """gas beats liquid beats non_fluid when a caption has several ("fire" + "water" -> gas)."""
-    if any(k in C.GAS_KEYWORDS for k in kws):
-        return "gas"
-    if any(k in C.LIQUID_KEYWORDS for k in kws):
-        return "liquid"
-    return "non_fluid"
+def _hashed(items, key):
+    import hashlib
+    return sorted(items, key=lambda h: hashlib.md5(key(h).encode()).hexdigest())
 
 
-def download_genvidbench(max_total: int = C.MAX_GENERATED) -> Path:
-    """Download the small GenVidBench archives, keep caption-keyword matches, extract only those."""
+def select_by_topic(cands: list[dict], quota: int) -> list[dict]:
+    """Up to `quota` candidates per topic, in a deterministic pseudo-random order."""
+    out, counts = [], {}
+    for c in _hashed(cands, lambda c: c["member"]):
+        if counts.get(c["topic"], 0) < quota:
+            out.append(c)
+            counts[c["topic"]] = counts.get(c["topic"], 0) + 1
+    return out
+
+
+GVB_ARCHIVES = [  # (repo path, generator, label source)
+    ("GenVidBench/Pair1/ms.rar", "modelscope_t2v", "vidprom"),
+    ("GenVidBench/Pair2/cogvideo.rar", "cogvideo", "hdvg"),
+    ("GenVidBench/Pair2/svd.rar", "svd", "hdvg"),
+]
+
+
+def download_genvidbench(quota: int = C.QUOTA_FAKE) -> Path:
+    """Download the GenVidBench fake archives, assign a topic to every clip from its caption and
+    semantic label, keep `quota` per (generator, topic), and extract only those."""
     root = C.RAW / "genvidbench"
-    vidprom = {}
-    for ln in _hf_get(GVB_CAPTIONS).read_text(errors="ignore").splitlines():
-        parts = ln.split("|||")
-        if len(parts) == 4:
-            vidprom[parts[1]] = html.unescape(parts[3])
-    selection, report = [], []
+    labels = {k: load_labels(k) for k in ("vidprom", "hdvg")}
+    selection = []
     for repo_path, gen, source in GVB_ARCHIVES:
         archive = _hf_get(repo_path)
-        listing = list_archive(archive)
-        members = [m for m in listing if m.lower().endswith(".mp4")]
-        inner_caps = {}
-        if source == "none":
-            # Look for a caption/prompt file inside the archive; extract only text files.
-            txt = [m for m in listing if m.lower().endswith((".json", ".txt", ".csv", ".jsonl"))]
-            if txt:
-                extract(archive, root / gen / "_meta", txt)
-            report.append(f"{gen}: {len(members)} mp4, {len(txt)} text files inside (captions: inspect {root / gen / '_meta'})")
-        hits = []
-        for m in members:
-            cap = _caption_for(m, source, vidprom) or inner_caps.get(Path(m).stem)
-            if not cap:
+        cands = []
+        for m in list_archive(archive):
+            if not m.lower().endswith(".mp4"):
                 continue
-            kws = keywords_in(cap)
-            if kws:
-                hits.append((category_of(kws), m, cap, kws))
-        # Deterministic pseudo-random order within a category (sorted by a hash of the name),
-        # so the quota does not just take the alphabetically first uuids.
-        import hashlib
-        hits.sort(key=lambda h: hashlib.md5(h[1].encode()).hexdigest())
-        take, counts = [], {}
-        for h in hits:
-            if counts.get(h[0], 0) < C.QUOTA[h[0]]:
-                take.append(h)
-                counts[h[0]] = counts.get(h[0], 0) + 1
-        avail = {c: sum(h[0] == c for h in hits) for c in C.QUOTA}
-        report.append(f"{gen}: {len(members)} mp4, hits per category {avail}, kept {counts}")
-        if take:
-            extract(archive, root / gen, [t[1] for t in take])
-        for cat, m, cap, kws in take:
-            selection.append({"generator": gen, "member": m, "path": str(root / gen / m), "category": cat,
-                              "caption": cap, "keywords": ";".join(kws), "archive": repo_path})
-    selection = selection[:max_total]
+            rec = _label_for(m, source, labels[source])
+            if rec:
+                t, words = topic_of(rec["caption"], rec["object"])
+                cands.append({"member": m, "topic": t, "keywords": ";".join(words), "caption": rec["caption"],
+                              "object": rec["object"]})
+        take = select_by_topic(cands, quota)
+        avail = {t: sum(c["topic"] == t for c in cands) for t in C.TOPIC_ORDER}
+        print(f"{gen}: {len(cands)} labelled clips, per topic {avail}, kept {len(take)}")
+        extract(archive, root / gen, [c["member"] for c in take])
+        for c in take:
+            selection.append(c | {"generator": gen, "path": str(root / gen / c["member"]), "archive": repo_path})
     (root / "selection.json").write_text(json.dumps(selection, indent=1))
-    print("\n".join(report))
     print(f"GenVidBench: kept {len(selection)} clips -> {root / 'selection.json'}")
+    return root
+
+
+def select_vript(quota: int = C.QUOTA_REAL_WEB) -> Path:
+    """Topic-matched real web clips from the streamed Vript prefix (see stream_vript)."""
+    root = C.RAW / "vript"
+    labels = load_labels("vript")
+    cands = []
+    for p in sorted(root.rglob("*.mp4")):
+        rec = labels.get(p.stem)
+        if rec is None or p.stat().st_size < 10_000:
+            continue
+        t, words = topic_of(rec["caption"], rec["object"])
+        cands.append({"member": p.stem, "path": str(p), "topic": t, "keywords": ";".join(words),
+                      "caption": rec["caption"], "object": rec["object"],
+                      "youtube_id": p.stem.rsplit("-Scene-", 1)[0]})
+    take = select_by_topic(cands, quota)
+    avail = {t: sum(c["topic"] == t for c in cands) for t in C.TOPIC_ORDER}
+    print(f"vript: {len(cands)} labelled clips on disk, per topic {avail}, kept {len(take)}")
+    (root / "selection.json").write_text(json.dumps(take, indent=1))
     return root
 
 
@@ -260,6 +307,50 @@ if __name__ == "__main__":
             download_physics_iq()
         if what in ("genvidbench", "all"):
             download_genvidbench()
+        if what in ("vript", "all"):
+            stream_vript(C.VRIPT_GB)
+            select_vript()
     except DownloadError as e:
         print("\nMANUAL ACTION NEEDED:\n" + str(e), file=sys.stderr)
         sys.exit(2)
+
+
+# ----------------------------------------------------------------- Vript (real web clips)
+VRIPT_URL = "https://huggingface.co/datasets/jian-0/GenVidBench/resolve/main/GenVidBench/Pair1/vript.rar"
+VRIPT_CAPTIONS = "GenVidBench/prompt_and_semantic_label/Vript_20k_classes.txt"
+
+
+def stream_vript(max_gb: float = 10.0) -> Path:
+    """Stream the first `max_gb` of the 49 GB Vript real-clip archive through bsdtar.
+
+    RAR stores each member's header inline, so a prefix of the archive is a valid archive of
+    its first members; only the last, cut-off member is lost. Members are ordered by YouTube
+    id, which is unrelated to content, so the prefix is a content-random sample (~1.5 MB/clip
+    measured on the first 300 MB: 203 clips).
+    """
+    import requests
+    dest = C.RAW / "vript"
+    dest.mkdir(parents=True, exist_ok=True)
+    _hf_get(VRIPT_CAPTIONS)
+    limit = int(max_gb * 1e9)
+    proc = subprocess.Popen([_bsdtar(), "-xf", "-", "-C", str(dest)], stdin=subprocess.PIPE,
+                            stderr=subprocess.PIPE)
+    sent = 0
+    try:
+        with requests.get(VRIPT_URL, stream=True, timeout=120) as r:
+            r.raise_for_status()
+            for chunk in r.iter_content(1 << 22):
+                proc.stdin.write(chunk)
+                sent += len(chunk)
+                if sent // (1 << 30) != (sent - len(chunk)) // (1 << 30):
+                    print(f"vript: {sent / 1e9:.1f} GB streamed", flush=True)
+                if sent >= limit:
+                    break
+    except Exception as e:  # noqa: BLE001
+        raise DownloadError(f"Vript stream failed after {sent / 1e9:.2f} GB: {e}") from e
+    finally:
+        proc.stdin.close()
+        proc.wait()
+    n = len(list(dest.rglob("*.mp4")))
+    print(f"vript: {sent / 1e9:.2f} GB streamed, {n} clips on disk (the last, truncated one may be broken)")
+    return dest

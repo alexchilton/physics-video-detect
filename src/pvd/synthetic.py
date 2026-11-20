@@ -153,3 +153,61 @@ def toy_smoke(n_frames: int = 80, size: int = 160, variant: str = "real", seed: 
 
 
 TOY_VARIANTS = ["real", "swim", "flicker", "smooth", "sink"]
+
+
+# ---------------------------------------------------------------- toy rigid body (falling ball)
+BALL_VARIANTS = ["real", "floaty", "morph", "teleport", "passthrough"]
+
+
+def toy_ball(n_frames: int = 64, size: int = 160, variant: str = "real", seed: int = 0,
+             g: float = 0.35, restitution: float = 0.75) -> tuple[np.ndarray, np.ndarray]:
+    """A shaded ball thrown sideways, falling under gravity onto a floor, over a textured wall.
+
+    Returns (frames uint8 (T,H,W,3), true flow (T-1,H,W,2)): the ball's displacement inside the
+    ball, zero elsewhere. Each fake breaks one property that generated crash / fall scenes break:
+        floaty      - gravity 4x too weak (slow, dreamy motion)
+        morph       - radius and colour drift: the object does not keep its identity
+        teleport    - the ball jumps 25 px sideways at frame n/2
+        passthrough - no collision: the ball sinks through the floor
+    """
+    import cv2
+    rng = np.random.default_rng(seed)
+    h = w = size
+    floor = int(0.82 * h)
+    tex = cv2.GaussianBlur(rng.random((h, w)).astype(np.float32), (0, 0), 3)
+    tex = (tex - tex.min()) / np.ptp(tex)
+    bg = np.stack([90 + 50 * tex, 80 + 45 * tex, 70 + 40 * tex], -1)
+    bg[floor:] = np.array([60, 55, 50]) + 30 * tex[floor:, :, None]
+    gg = g / 4 if variant == "floaty" else g
+    r0, x, y, vx, vy = 9.0, 20.0, 25.0, 1.6, 0.0
+    pos = []
+    for t in range(n_frames):
+        r = r0 * (1 + 0.35 * np.sin(t / 5)) if variant == "morph" else r0
+        pos.append((x, y, r))
+        vy += gg
+        x, y = x + vx, y + vy
+        if variant == "teleport" and t == n_frames // 2:
+            x += 25
+        if y + r >= floor and variant != "passthrough" and vy > 0:
+            y, vy = floor - r, -restitution * vy
+        if x + r >= w - 2 or x - r <= 2:
+            vx = -vx
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    frames, flows = [], []
+    for t, (x, y, r) in enumerate(pos):
+        img = bg.copy()
+        cv2.ellipse(img, (int(x), int(floor + 3)), (int(r * 1.1), 3), 0, 0, 360, (35, 32, 30), -1)  # shadow
+        d = np.hypot(xx - x, yy - y)
+        inside = d <= r
+        shade = np.clip(1.15 - ((xx - x + 0.4 * r) ** 2 + (yy - y + 0.4 * r) ** 2) / (2.2 * r * r), 0.35, 1.15)
+        col = np.array([200, 60, 50]) if variant != "morph" else np.array([200, 60 + 60 * np.sin(t / 7) ** 2, 50 + 80 * (t / n_frames)])
+        img[inside] = (col * shade[inside, None])
+        if variant == "passthrough":
+            img[floor:] = bg[floor:]          # the floor is drawn over the sinking ball
+        frames.append(np.clip(img + rng.normal(0, 1.0, img.shape), 0, 255).astype(np.uint8))
+        if t + 1 < len(pos):
+            x2, y2, _ = pos[t + 1]
+            f = np.zeros((h, w, 2), np.float32)
+            f[inside] = (x2 - x, y2 - y)
+            flows.append(f)
+    return np.stack(frames), np.stack(flows)

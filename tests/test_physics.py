@@ -126,3 +126,18 @@ def test_cohens_d_sign_and_scale():
     a = np.random.default_rng(0).normal(0, 1, 5000)
     b = np.random.default_rng(1).normal(0.5, 1, 5000)
     assert ST.cohens_d(a, b) == pytest.approx(0.5, abs=0.05)
+
+
+def test_trajectory_recovers_gravity_and_flags_teleport():
+    # On the toy ball's TRUE flow: vertical acceleration = g (0.35) for real, g/4 for floaty;
+    # a 25 px teleport must give a larger velocity jump than a real bounce.
+    def stats(v):
+        fr, fl = S.toy_ball(64, 160, v)
+        m = np.abs(fl).sum(-1) > 0
+        return P.trajectory_stats(fl, m)
+    assert stats("real")["vacc_med"] == pytest.approx(0.35, abs=0.02)
+    assert stats("floaty")["vacc_med"] == pytest.approx(0.0875, abs=0.02)
+    # The real bounce is itself a legitimate jump (~2.6); the teleport is ~2.5x larger, the
+    # passthrough (no collision at all) has almost none.
+    assert stats("teleport")["jump_rel"] > 2 * stats("real")["jump_rel"]
+    assert stats("passthrough")["jump_rel"] < 0.2 * stats("real")["jump_rel"]
