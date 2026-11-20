@@ -17,7 +17,7 @@ Status: `done` (in a notebook), `open` (not started), `null` (tested, did not he
 
 ## From public notebooks
 
-- mpwolke, "ucf-crime-mobilenet" (Kaggle, 2026-11-18): frame-level crime-type classifier, ImageNet MobileNetV2 with the last 50 layers unfrozen, on UCF-Crime frames. Derivable: yes, it is the standard frame-detector family. It has no results (training never finished) and splits train/test by FRAME, so frames of one video sit on both sides. Taken from it: the dataset layout (`Normal-Videos` folder) and the idea of using its low-resolution normal CCTV clips as extra real data. Status: open (download running).
+- mpwolke, "ucf-crime-mobilenet" (Kaggle, 2026-11-18): frame-level crime-type classifier, ImageNet MobileNetV2 with the last 50 layers unfrozen, on UCF-Crime frames. Derivable: yes, it is the standard frame-detector family. It has no results (training never finished) and splits train/test by FRAME, so frames of one video sit on both sides. Taken from it: the dataset layout and the idea of low-resolution real CCTV clips. Status: null for this copy. The 'limited' upload holds about 1 frame per second (RoadAccidents001: 46 frames, CCTV timestamp 00:16:4x to 00:17:2x), renumbered 1..N; motion features and surprise need continuous video, so it is not used.
 
 ## Our own
 
@@ -31,5 +31,5 @@ Status: `done` (in a notebook), `open` (not started), `null` (tested, did not he
 - Saliency sanity check: Grad-CAM with permuted probe weights (Adebayo 2018). Status: done (04).
 - Blur-matching: degrade real clips to each generator's native resolution and blur, then re-measure, to remove the sharpness confound directly. Status: open; cheapest next test of whether physics survives without format.
 - Matched image-to-video fakes from Physics-IQ switch frames: the experiment that actually decides. Status: open (needs your generated clips).
-- Low-resolution real clips (UCF-Crime CCTV, 320x240: RoadAccidents, Explosion, Arson, Normal-Videos) to break the "real = high resolution" confound across topics. Derived from the 01 result that resolution alone separates real from fake (AUC 0.003). Status: open.
-- Event window from the frame-difference peak, for long unannotated clips. Derived from needing the 5 s that contain the crash. Status: open; to be checked by eye on a sample.
+- Low-resolution real clips (UCF-Crime CCTV, 320x240: RoadAccidents, Explosion, Arson, Normal_Videos) to break the "real = high resolution" confound across topics. Derived from the 01 result that resolution alone separates real from fake (AUC 0.003). Status: open; needs the ORIGINAL 30 fps UCF-Crime videos (UCF CRCV), the Kaggle 'limited' copy is ~1 fps.
+- Event window from the frame-difference peak, for long unannotated clips. Derived from needing the 5 s that contain the crash. Status: open (only useful with the original 30 fps videos).
