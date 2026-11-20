@@ -1,0 +1,39 @@
+[project]
+name = "pvd"
+version = "0.1.0"
+description = "Physics-based detection of AI-generated smoke/fluid video: optical-flow physics statistics and V-JEPA 2 surprise."
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "torch>=2.5",
+  "torchvision>=0.20",
+  "transformers>=4.53",
+  "accelerate",
+  "numpy",
+  "scipy",
+  "pandas",
+  "scikit-learn",
+  "scikit-image",
+  "opencv-python-headless",
+  "matplotlib",
+  "seaborn",
+  "imageio[ffmpeg]",
+  "av",
+  "tqdm",
+  "requests",
+  "huggingface_hub",
+  "grad-cam",
+  "jupyter",
+  "nbconvert",
+  "ipykernel",
+  "pytest",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
