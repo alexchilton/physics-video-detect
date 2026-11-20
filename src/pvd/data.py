@@ -215,6 +215,33 @@ def nexar_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
     return rows
 
 
+def ucf_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
+    """Real CCTV clips (UCF-Crime, 320x240). Event clips: the 5 s from 1.5 s before the annotated
+    event start. Normal clips: the 5 s starting at 30 % of the video."""
+    root = root or C.RAW / "ucf_crime"
+    sel_file = root / "selection.json"
+    if not sel_file.exists():
+        return []
+    rows = []
+    for s in tqdm(json.loads(sel_file.read_text()), desc="normalise ucf"):
+        src = Path(s["path"])
+        if not src.exists():
+            continue
+        info = probe(src)
+        if s["event_start_frame"] is not None:
+            start = max(0.0, s["event_start_frame"] / info["fps"] - 1.5)
+        else:
+            start = max(0.0, 0.3 * info["duration"])
+        cid = _clip_id("ucf", s["member"])
+        dst = C.CLIPS / "ucf_crime" / f"{cid}.mp4"
+        if rebuild or not dst.exists():
+            normalise(src, dst, start=start)
+        rows.append(_row(src, dst, clip_id=cid, label="real", source="ucf_crime", generator="real_cctv",
+                         scenario=f"cctv:{s['cls']}", keywords=s["cls"], caption=s["caption"], topic=s["topic"],
+                         group=f"ucf:{s['member']}", pair_id=None))
+    return rows
+
+
 ID_RE = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 
 
@@ -262,7 +289,7 @@ def generated_matched_rows(piq_rows: list[dict], folder: Path | None = None, reb
 
 def build_manifest(rebuild: bool = False) -> pd.DataFrame:
     piq = physics_iq_rows(rebuild=rebuild)
-    rows = piq + vript_rows(rebuild=rebuild) + nexar_rows(rebuild=rebuild) + genvidbench_rows(rebuild=rebuild) + generated_matched_rows(piq, rebuild=rebuild)
+    rows = piq + vript_rows(rebuild=rebuild) + nexar_rows(rebuild=rebuild) + ucf_rows(rebuild=rebuild) + genvidbench_rows(rebuild=rebuild) + generated_matched_rows(piq, rebuild=rebuild)
     df = pd.DataFrame(rows, columns=MANIFEST_COLUMNS)
     df.to_csv(C.MANIFEST, index=False)
     return df

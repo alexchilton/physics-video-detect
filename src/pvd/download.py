@@ -293,26 +293,14 @@ def select_vript(quota: int = C.QUOTA_REAL_WEB) -> Path:
         cands.append({"member": p.stem, "path": str(p), "topic": t, "keywords": ";".join(words),
                       "caption": rec["caption"], "object": rec["object"],
                       "youtube_id": p.stem.rsplit("-Scene-", 1)[0]})
+    # The 10 GB Vript prefix holds no real crash: its only 2 crash-word captions are a gopher and an
+    # unfocused close-up (read 2026-11-20). Real crashes come from Nexar dashcam clips instead.
+    cands = [c for c in cands if c["topic"] != "crash"]
     take = select_by_topic(cands, quota)
     avail = {t: sum(c["topic"] == t for c in cands) for t in C.TOPIC_ORDER}
     print(f"vript: {len(cands)} labelled clips on disk, per topic {avail}, kept {len(take)}")
     (root / "selection.json").write_text(json.dumps(take, indent=1))
     return root
-
-
-if __name__ == "__main__":
-    what = sys.argv[1] if len(sys.argv) > 1 else "all"
-    try:
-        if what in ("physics_iq", "all"):
-            download_physics_iq()
-        if what in ("genvidbench", "all"):
-            download_genvidbench()
-        if what in ("vript", "all"):
-            stream_vript(C.VRIPT_GB)
-            select_vript()
-    except DownloadError as e:
-        print("\nMANUAL ACTION NEEDED:\n" + str(e), file=sys.stderr)
-        sys.exit(2)
 
 
 # ----------------------------------------------------------------- Vript (real web clips)
@@ -354,3 +342,120 @@ def stream_vript(max_gb: float = 10.0) -> Path:
     n = len(list(dest.rglob("*.mp4")))
     print(f"vript: {sent / 1e9:.2f} GB streamed, {n} clips on disk (the last, truncated one may be broken)")
     return dest
+
+
+# ----------------------------------------------------------------- Nexar (real dashcam collisions)
+NEXAR_REPO = "akhil0790/nexar_collision_prediction"   # ungated mirror of nexar-ai/nexar_collision_prediction
+NEXAR_CITATION = ('Moura, Daniel C., and Zvitia, Orly. "Nexar Collison Dataset." Hugging Face, 2025, '
+                  "https://huggingface.co/datasets/nexar-ai/nexar_collision_prediction.")
+
+
+def download_nexar(n: int = 30) -> Path:
+    """Real dashcam collisions / near-misses with annotated event time (Nexar Open Data License:
+    research use with attribution; it forbids using the data to CREATE manipulated media, so these
+    clips are only ever a real reference, never conditioning frames for fakes).
+
+    Picks `n` training positives in a deterministic pseudo-random order and writes selection.json
+    with the event time; the 5 s window around the event is cut at normalisation.
+    """
+    import hashlib
+    import pandas as pd
+    from huggingface_hub import hf_hub_download
+    root = C.RAW / "nexar"
+    try:
+        meta = pd.read_csv(hf_hub_download(NEXAR_REPO, "train/positive/metadata.csv", repo_type="dataset", local_dir=root))
+        meta = meta.iloc[sorted(range(len(meta)), key=lambda i: hashlib.md5(meta.file_name[i].encode()).hexdigest())][:n]
+        sel = []
+        for _, r in tqdm(meta.iterrows(), total=len(meta), desc="nexar"):
+            p = hf_hub_download(NEXAR_REPO, f"train/positive/{r.file_name}", repo_type="dataset", local_dir=root)
+            sel.append({"path": p, "member": r.file_name, "time_of_event": float(r.time_of_event),
+                        "caption": f"dashcam collision or near-miss ({r.scene}, {r.weather}, {r.light_conditions} light)"})
+    except Exception as e:  # noqa: BLE001
+        raise DownloadError(f"Nexar download failed: {e}\nManual route: https://huggingface.co/datasets/nexar-ai/"
+                            "nexar_collision_prediction (accept terms, `hf auth login`), then set NEXAR_REPO.") from e
+    (root / "selection.json").write_text(json.dumps(sel, indent=1))
+    print(f"nexar: {len(sel)} positive clips -> {root / 'selection.json'}")
+    return root
+
+
+# ----------------------------------------------------------------- UCF-Crime (real CCTV, 320x240, 30 fps)
+UCF_BASE = "https://huggingface.co/datasets/jinmang2/ucf_crime/resolve/main/"
+UCF_PARTS = {"Arson": "Anomaly-Videos-Part-1.zip", "Explosion": "Anomaly-Videos-Part-2.zip",
+             "RoadAccidents": "Anomaly-Videos-Part-3.zip"}
+UCF_TOPIC = {"RoadAccidents": "crash", "Explosion": "crash", "Arson": "gas", "Normal": "other"}
+UCF_CITATION = "Sultani, Chen, Shah. Real-world Anomaly Detection in Surveillance Videos. CVPR 2018."
+
+
+def download_ucf(n_normal: int = 30) -> Path:
+    """Original UCF-Crime videos (30 fps) fetched member by member over HTTP ranges.
+
+    Only test videos with a temporal event annotation are taken (RoadAccidents, Explosion, Arson),
+    so the 5 s window can be cut around the real event; plus `n_normal` everyday CCTV videos.
+    Research use only; cite UCF_CITATION. (The Kaggle 'limited' copy is ~1 fps and unusable here.)
+    """
+    import hashlib
+    from .remotezip import open_remote_zip
+    root = C.RAW / "ucf_crime"
+    root.mkdir(parents=True, exist_ok=True)
+    ann_path = root / "Temporal_Anomaly_Annotation_for_Testing_Videos.txt"
+    if not ann_path.exists():
+        _fetch(UCF_BASE + "UCF_Crimes-Train-Test-Split/Temporal_Anomaly_Annotation_for_Testing_Videos.txt", ann_path)
+    events = {}
+    for ln in ann_path.read_text().splitlines():
+        f = ln.split()
+        if len(f) >= 4 and f[1] in UCF_PARTS:
+            events[f[0]] = {"cls": f[1], "start": int(f[2]), "end": int(f[3])}
+    sel = []
+    try:
+        for cls, part in UCF_PARTS.items():
+            z, _ = open_remote_zip(UCF_BASE + part)
+            members = {Path(i.filename).name: i for i in z.infolist() if i.filename.endswith(".mp4")}
+            for name, ev in tqdm([(n, e) for n, e in events.items() if e["cls"] == cls], desc=f"ucf {cls}"):
+                if name not in members:
+                    continue
+                dst = root / cls / name
+                if not dst.exists():
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    with z.open(members[name]) as src, open(dst, "wb") as out:
+                        shutil.copyfileobj(src, out, 1 << 20)
+                sel.append({"path": str(dst), "member": name, "cls": cls, "topic": UCF_TOPIC[cls],
+                            "event_start_frame": ev["start"], "event_end_frame": ev["end"],
+                            "caption": f"CCTV {cls} (UCF-Crime), annotated event frames {ev['start']}-{ev['end']}"})
+        z, _ = open_remote_zip(UCF_BASE + "Normal_Videos_for_Event_Recognition.zip")
+        normals = sorted([i for i in z.infolist() if i.filename.endswith(".mp4")],
+                         key=lambda i: hashlib.md5(i.filename.encode()).hexdigest())[:n_normal]
+        for info in tqdm(normals, desc="ucf normal"):
+            name = Path(info.filename).name
+            dst = root / "Normal" / name
+            if not dst.exists():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                with z.open(info) as src, open(dst, "wb") as out:
+                    shutil.copyfileobj(src, out, 1 << 20)
+            sel.append({"path": str(dst), "member": name, "cls": "Normal", "topic": "other",
+                        "event_start_frame": None, "event_end_frame": None,
+                        "caption": "CCTV everyday scene (UCF-Crime normal video)"})
+    except Exception as e:  # noqa: BLE001
+        raise DownloadError(f"UCF-Crime range download failed: {e}\nManual route: "
+                            "https://www.crcv.ucf.edu/projects/real-world/ (full archive).") from e
+    (root / "selection.json").write_text(json.dumps(sel, indent=1))
+    print(f"ucf: {len(sel)} videos -> {root / 'selection.json'}")
+    return root
+
+
+if __name__ == "__main__":
+    what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    try:
+        if what in ("physics_iq", "all"):
+            download_physics_iq()
+        if what in ("genvidbench", "all"):
+            download_genvidbench()
+        if what in ("nexar", "all"):
+            download_nexar()
+        if what in ("ucf", "all"):
+            download_ucf()
+        if what in ("vript", "all"):
+            stream_vript(C.VRIPT_GB)
+            select_vript()
+    except DownloadError as e:
+        print("\nMANUAL ACTION NEEDED:\n" + str(e), file=sys.stderr)
+        sys.exit(2)
