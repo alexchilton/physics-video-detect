@@ -1,0 +1,24 @@
+digraph G {
+  rankdir=LR; bgcolor="white"; fontname="Helvetica"; nodesep=0.35; ranksep=0.5;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#ebf4ff", color="#2d3748"];
+  edge [color="#2d3748", fontname="Helvetica", fontsize=9];
+  label="System overview: three ways to score one clip, all judged on the same leave-one-generator-out folds"; labelloc=t; fontsize=14;
+  clip [label="video clip\n(common view: ~8 fps,\n14 frames, 256 px)", fillcolor="#fefcbf"];
+  subgraph cluster_a { label="A · flow physics (notebook 01)"; style="rounded,dashed"; color="#3182ce";
+    raft [label="RAFT optical flow\n(pretrained, 5.3 M params)"]; mask [label="motion mask\n(same rule for all clips)"];
+    feats [label="19 physics numbers\nacceleration, jumps, texture swim,\nflicker, spectrum, buoyancy"];
+    gb [label="gradient-boosted trees /\nlogistic regression", fillcolor="#e6fffa"];
+    raft -> mask -> feats -> gb; }
+  subgraph cluster_b { label="B · world-model surprise (notebook 02)"; style="rounded,dashed"; color="#805ad5";
+    vj [label="V-JEPA 2 ViT-g\n(pretrained on 1 M h of video,\nnot trained on our labels)"];
+    sur [label="surprise = how badly it predicts\nthe next frames' latents\n+ reversed / flipped / shuffled controls"];
+    vj -> sur; }
+  subgraph cluster_c { label="C · learned detectors (notebook 04)"; style="rounded,dashed"; color="#c05621";
+    dino [label="DINOv2-S per frame\n(frozen)"]; heads [label="mean/max pool + logistic,\nGRU, temporal transformer", fillcolor="#e6fffa"];
+    dino -> heads; }
+  nuis [label="nuisance baseline\nsharpness, resolution, brightness\n(no physics: the bar to beat)", fillcolor="#fed7d7"];
+  comb [label="notebook 03\ncombine A + B, grouped CV,\nzero-shot density on real only", fillcolor="#e6fffa"];
+  out [label="P(fake) + AUC with CI\nper generator, per topic\n+ explanations", fillcolor="#fefcbf"];
+  clip -> raft; clip -> vj; clip -> dino; clip -> nuis;
+  gb -> comb; sur -> comb; nuis -> comb; heads -> out; comb -> out;
+}

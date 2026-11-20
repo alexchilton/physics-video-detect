@@ -1,0 +1,15 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; label="RAFT (Teed & Deng 2020): how the optical flow is computed"; labelloc=t; fontsize=14;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#ebf4ff", color="#2d3748"];
+  edge [color="#2d3748", fontsize=9, fontname="Helvetica"];
+  f1 [label="frame t", fillcolor="#fefcbf"]; f2 [label="frame t+1", fillcolor="#fefcbf"];
+  enc [label="feature encoder\n(shared CNN, 1/8 resolution)"]; cenc [label="context encoder\n(CNN on frame t)"];
+  corr [label="all-pairs correlation volume\nevery pixel of t vs every pixel of t+1\n4 pyramid levels"];
+  gru [label="ConvGRU update operator\nlooks up correlations around\nthe current flow guess"];
+  flow [label="flow estimate\n(u, v) per pixel", fillcolor="#e6fffa"];
+  up [label="convex upsampling\nto full resolution"]; out [label="flow field\nH × W × 2", fillcolor="#fefcbf"];
+  f1 -> enc; f2 -> enc; f1 -> cenc; enc -> corr -> gru; cenc -> gru; gru -> flow; flow -> gru [label="12 iterations", style=dashed];
+  flow -> up -> out;
+  note [shape=note, fillcolor="#fff5f5", label="Assumes brightness constancy:\nthe same point keeps its colour.\nSemi-transparent smoke breaks this,\nso its flow is an apparent motion."];
+  corr -> note [style=invis];
+}

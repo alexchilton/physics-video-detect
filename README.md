@@ -15,6 +15,13 @@ This repo measures such errors with two training-free signal families and compar
 It is an exploration, not a production detector.
 Every result table carries effect sizes, cluster-bootstrap CIs and **nuisance baselines** (sharpness, resolution, brightness), because format alone can separate public datasets.
 
+## Architecture
+
+![system overview](docs/diagrams/system_overview.png)
+
+More diagrams in `docs/diagrams/`: [RAFT](docs/diagrams/raft.png), [flow features](docs/diagrams/flow_features.png), [V-JEPA surprise](docs/diagrams/vjepa_surprise.png), [CV folds](docs/diagrams/cv_folds.png), [learned detectors](docs/diagrams/sequence_models.png).
+Sources are Graphviz `.dot` files; render with `dot -Tpng x.dot -o x.png`.
+
 ## Clip gallery
 
 Notebook 00 writes one GIF per topic: a real clip next to one clip from each generator. They are copied here after each run.

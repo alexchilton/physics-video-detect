@@ -1,0 +1,17 @@
+digraph G {
+  rankdir=TB; fontname="Helvetica"; label="From flow field to 19 physics numbers (notebook 01)"; labelloc=t; fontsize=14;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#ebf4ff", color="#2d3748"];
+  edge [color="#2d3748"];
+  flow [label="flow (T-1) × H × W × 2", fillcolor="#fefcbf"]; mask [label="motion mask: |flow| above threshold\nor top 5 % per frame"];
+  flow -> mask;
+  { rank=same;
+    traj [label="TRAJECTORY (general)\nmean velocity of moving region\n→ vacc_med (gravity)\n→ jump_rel (collisions, teleports)\n→ acc_cv (regularity)"];
+    adv [label="ADVECTION (general)\nwarp t+1 back along flow\n→ adv_l1, adv_dssim, adv_ratio\n(texture swimming)"];
+    time [label="TIME (general)\nflow over time\n→ accel_rel, hf_frac,\nflicker_peak (seams, pulsing)"];
+    fluid [label="FLUID-SPECIFIC\nenergy spectrum slope vs −5/3,\nvorticity / divergence tails,\nbuoyancy up_cos / up_frac"]; }
+  mask -> traj; mask -> adv; mask -> time; mask -> fluid;
+  tab [label="one row per clip: 19 numbers\n+ nuisance columns (sharpness, resolution, brightness)", fillcolor="#e6fffa"];
+  traj -> tab; adv -> tab; time -> tab; fluid -> tab;
+  clf [label="classifier (03): gradient-boosted trees / logistic regression\nor zero-shot Mahalanobis distance to real clips", fillcolor="#fefcbf"];
+  tab -> clf;
+}

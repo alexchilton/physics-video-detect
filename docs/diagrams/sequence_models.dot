@@ -1,0 +1,19 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; label="Learned detectors (notebook 04): same frame features, different temporal heads"; labelloc=t; fontsize=14;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#ebf4ff", color="#2d3748"];
+  edge [color="#2d3748", fontsize=9, fontname="Helvetica"];
+  frames [label="14 frames\n(common view)", fillcolor="#fefcbf"];
+  dino [label="DINOv2-S, frozen\n12 layers, 14-px patches\n224 px → 256 patch tokens + CLS"];
+  cls [label="14 CLS vectors × 384\n(one per frame)", fillcolor="#e6fffa"];
+  frames -> dino -> cls;
+  pool [label="frame detector\nlogistic per frame\n→ mean or max over frames\n(no motion)"];
+  gru [label="GRU (48 units)\nreads frames in order\n(classic CNN + RNN)"];
+  tf [label="temporal transformer\n2 layers, 4 heads, CLS token\nlearned frame positions"];
+  geo [label="ReStraV geometry\nstep lengths + turning angles\nof the CLS trajectory\n(no training of the encoder)"];
+  cls -> pool; cls -> gru; cls -> tf; cls -> geo;
+  vjp [label="V-JEPA 2 pooled tokens\n+ logistic probe"]; frames -> vjp;
+  out [label="P(fake) per clip\nsame folds as notebook 03", fillcolor="#fefcbf"];
+  pool -> out; gru -> out; tf -> out; geo -> out; vjp -> out;
+  cam [label="explain: Grad-CAM on frame logit\n(+ random-weight sanity check),\nattention rollout, patch-PCA", fillcolor="#fed7d7"];
+  pool -> cam [style=dashed];
+}

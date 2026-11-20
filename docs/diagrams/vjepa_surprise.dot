@@ -1,0 +1,20 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; label="V-JEPA 2 surprise (notebook 02): predict the future in latent space, measure the miss"; labelloc=t; fontsize=14;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#ebf4ff", color="#2d3748"];
+  edge [color="#2d3748", fontsize=9, fontname="Helvetica"];
+  ctx [label="context: first M = 8 frames\n256 × 256, centre crop", fillcolor="#fefcbf"];
+  fut [label="future: next N = 8 frames", fillcolor="#fefcbf"];
+  tub1 [label="tubelets 2 × 16 × 16 px\n→ 4 × 16 × 16 = 1024 tokens"];
+  tub2 [label="tubelets of all 16 frames\n→ 2048 tokens"];
+  enc1 [label="ViT-g encoder\n40 layers, width 1408, 22 heads\n3D rotary positions\n(context-only pass)"];
+  enc2 [label="same ViT-g encoder\n(full-window pass = target)"];
+  pred [label="predictor\n12 layers, width 384\ncontext tokens + mask tokens\nat the future positions"];
+  zhat [label="predicted latents ẑ\n1024 future tokens × 1408", fillcolor="#e6fffa"];
+  ztgt [label="target latents LN(z)\nfuture tokens only", fillcolor="#e6fffa"];
+  l1 [label="per-token L1 |ẑ − z|\n→ heatmap (16 × 16 per tubelet)\n→ window score", fillcolor="#fed7d7"];
+  slide [label="slide the window (stride 8)\n→ surprise curve\n→ max and mean per clip", fillcolor="#fefcbf"];
+  ctx -> tub1 -> enc1 -> pred -> zhat -> l1;
+  ctx -> tub2; fut -> tub2 -> enc2 -> ztgt -> l1; l1 -> slide;
+  leak [shape=note, fillcolor="#fff5f5", label="Why two encoder passes:\nthe one-pass HF forward lets context tokens\nattend to the future frames (a leak).\nMeasured: two-pass L1 0.489,\nleaky 0.501, predict-zeros 0.571."];
+  enc1 -> leak [style=invis];
+}
