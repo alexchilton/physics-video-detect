@@ -15,6 +15,10 @@ Status: `done` (in a notebook), `open` (not started), `null` (tested, did not he
 - Re-plot Garrido's IntPhys surprises as a reference curve. Status: open (check that the repo archive holds raw surprises).
 - Noise-stream fusion beside a semantic backbone (MoE-JEPA). Derivable: yes, generators leave high-frequency traces. Status: open; our `img_hi_frac` nuisance feature is a crude version.
 
+## From public notebooks
+
+- mpwolke, "ucf-crime-mobilenet" (Kaggle, 2026-11-18): frame-level crime-type classifier, ImageNet MobileNetV2 with the last 50 layers unfrozen, on UCF-Crime frames. Derivable: yes, it is the standard frame-detector family. It has no results (training never finished) and splits train/test by FRAME, so frames of one video sit on both sides. Taken from it: the dataset layout (`Normal-Videos` folder) and the idea of using its low-resolution normal CCTV clips as extra real data. Status: open (download running).
+
 ## Our own
 
 - The HF `VJEPA2Model.forward` leaks the future into the context tokens; encode the context alone. Derived from reading `modeling_vjepa2.py`. Status: done; check on paper-smoke: two-pass L1 0.493, leaky one-pass 0.503.
@@ -27,3 +31,5 @@ Status: `done` (in a notebook), `open` (not started), `null` (tested, did not he
 - Saliency sanity check: Grad-CAM with permuted probe weights (Adebayo 2018). Status: done (04).
 - Blur-matching: degrade real clips to each generator's native resolution and blur, then re-measure, to remove the sharpness confound directly. Status: open; cheapest next test of whether physics survives without format.
 - Matched image-to-video fakes from Physics-IQ switch frames: the experiment that actually decides. Status: open (needs your generated clips).
+- Low-resolution real clips (UCF-Crime CCTV, 320x240: RoadAccidents, Explosion, Arson, Normal-Videos) to break the "real = high resolution" confound across topics. Derived from the 01 result that resolution alone separates real from fake (AUC 0.003). Status: open.
+- Event window from the frame-difference peak, for long unannotated clips. Derived from needing the 5 s that contain the crash. Status: open; to be checked by eye on a sample.
