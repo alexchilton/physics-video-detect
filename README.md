@@ -145,4 +145,75 @@ Moura, Daniel C., and Zvitia, Orly. "Nexar Collison Dataset." Hugging Face, 2025
 
 ## Findings
 
-Pending the full run.
+Full run on 2026-11-21 (Mac M4 Pro, MPS), 625 clips: 433 real, 192 generated (3 generators × 8 topics × 8 clips).
+All CV numbers are leave-one-generator-out: the classifier never saw the generator it is scored on.
+Brackets are 95% cluster-bootstrap CIs over scenes.
+One seed, one small dataset: read the CIs, not the point values.
+
+### Short answer
+
+Learned detectors catch these generators, and so do surprise features.
+Nothing training-free does: without fakes in training, physics and surprise are at chance.
+Format (resolution, sharpness) still explains much of what any method learns, except on crash clips.
+
+| detector (notebook) | AUC [95% CI] |
+|---|---|
+| V-JEPA 2 pooled tokens + linear probe (04) | **0.891** [0.78, 0.99] |
+| all features, logistic regression (03) | 0.790 [0.60, 0.91] |
+| ReStraV trajectory geometry (04) | 0.782 [0.62, 0.97] |
+| DINOv2-S mean CLS probe (04) | 0.771 [0.67, 0.87] |
+| nuisance only: resolution, sharpness, brightness, contrast, high-frequency fraction (03) | 0.765 [0.59, 0.92] |
+| surprise features, logistic regression (03) | 0.745 [0.58, 0.86] |
+| DINOv2 frame detector, mean pool / GRU / temporal transformer (04) | 0.735 / 0.721 / 0.689 |
+| flow physics, gradient boosting (03) | 0.726 [0.64, 0.84] |
+| physics + surprise (03) | 0.683–0.721: no gain over either alone |
+| zero-shot Mahalanobis, physics or surprise (03) | 0.51–0.54: chance |
+| zero-shot Mahalanobis, nuisance only (03) | 0.704 [0.61, 0.80] |
+
+### What the 83 UCF-Crime CCTV clips changed
+
+They were added to break "real = high resolution".
+Resolution alone fell from AUC 0.003 (542 clips, before) to 0.194 (after); on crash clips it is 0.59.
+Nuisance-only CV fell from 0.877 to 0.765; flow physics (0.716 → 0.726) and surprise (0.725 → 0.745) held.
+So the physics and surprise signals are not only resolution.
+
+Per topic (global logistic-regression scores, split by topic, no CIs; crash n = 98 with 24 fakes):
+
+| topic | flow physics | surprise | nuisance only |
+|---|---|---|---|
+| crash | 0.535 | **0.740** | 0.514 |
+| falling_rigid | 0.731 | 0.844 | 0.907 |
+| liquid | 0.644 | 0.749 | 0.936 |
+| gas | 0.695 | 0.706 | 0.783 |
+| people / animals / vehicles | 0.50 / 0.53 / 0.48 | 0.64 / 0.73 / 0.65 | 0.69 / 0.82 / 0.73 |
+
+Crash is the one topic where format fails and surprise does not.
+On every other topic nuisance features match or beat both signal families.
+
+### What separated real from generated
+
+* **Generated clips are less surprising than real ones, not more.** Raw surprise gives AUC 0.29 [0.15, 0.50] (below 0.5 = fakes score lower), on every topic and on CogVideo (0.15) and SVD (0.20); ModelScope is at chance (0.51). HYPOTHESIS: generated motion is smoother and simpler, so it is easier to predict. This is the opposite of "physics errors cause surprise". The classifiers use it with the sign flipped, which needs fakes in training; that is why zero-shot fails.
+* **Arrow of time.** Real lab clips are less surprising forwards than reversed in 83–100% of clips across all 5 sensitivity settings, and less than shuffled in 89–100%. Generated clips have a forward/reversed ratio closer to 1 (AUC 0.587 [0.51, 0.66]). Upside-down (vflip) is not a reliable control: the original is below it in only 6–28% of real clips.
+* **Physics: acceleration regularity.** `acc_cv` (spread of acceleration along trajectories) is lower in generated clips, AUC 0.35, and is the top flow feature in the classifier. Crash-specific features (vorticity peakedness 0.70, relative acceleration 0.64, velocity jumps 0.63) separate real from fake crashes as single features but do not survive the global classifier (crash flow-physics CV 0.535).
+* **Generators differ.** Physics + surprise CV: CogVideo 0.787, ModelScope 0.684, SVD 0.578. SVD animates a real first frame and is the hardest.
+
+### What did not work
+
+* **Toy fakes do not move V-JEPA surprise.** A ball passing through the floor, teleporting or floating, and smoke that sinks or swims, all score within ±0.006 of the real toy (0.476–0.494). The model does not register these violations on synthetic renders.
+* **Advection residual (texture swimming) measures the source, not fakeness.** It separates the two real sources (Physics-IQ vs Vript, AUC 0.78) better than real vs fake (0.62).
+* **Temporal models do not beat frame pooling** on DINOv2 features (GRU 0.721, transformer 0.689 vs mean pool 0.735).
+* **Combining physics and surprise does not help** (0.683–0.721 vs 0.726 and 0.745 alone).
+* **The heuristic motion mask** overlaps Physics-IQ's object masks poorly (IoU about 0.05).
+
+### Explainability checks
+
+* Grad-CAM against a randomised-weights probe: correlation −0.36 to 0.40 over 8 clips. Six of 8 maps are not explained by the architecture alone; real/vehicles (0.40) and fake/falling_rigid (0.27) partly are.
+* The hidden-cut control spikes surprise at the cut, so the per-window curve localises time-discontinuities.
+* Spatial surprise heatmaps show where prediction failed, not where something was manipulated.
+
+### Caveats
+
+* 8 clips per generator and topic; per-topic numbers have no CIs and are noisy.
+* Three generators, all 2023–2024 vintage, at 256 px or less. Current generators (Veo, Sora, Kling) are not tested: GenVidBench's Sora and Kling folders have no captions.
+* Real clips come from 4 sources with different formats; source still leaks (see the advection result).
+* The experiment that would decide is matched image-to-video fakes from Physics-IQ switch frames (`data/generated_matched/`); it has not been run.
