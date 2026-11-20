@@ -183,3 +183,53 @@ def frame_strip(frames: np.ndarray, n: int = 6, ax=None, title: str = ""):
     ax.set_yticks([])
     ax.set_title(title, fontsize=10, loc="left")
     return ax
+
+
+# ---------------------------------------------------------------- animated GIFs (play on GitHub)
+def gif(frames: np.ndarray, path: str | Path, fps: float = 8, width: int = 320, max_frames: int = 48):
+    """Write frames as a small looping GIF and return an IPython Image that embeds it.
+
+    GitHub's notebook viewer does not play <video> outputs but does show images, and an animated
+    GIF is an image. So every clip shown in a notebook goes through here.
+    """
+    import cv2
+    from IPython.display import Image
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fr = frames[: max_frames] if len(frames) > max_frames else frames
+    if fr.ndim == 3:
+        fr = np.repeat(fr[..., None], 3, -1)
+    h, w = fr.shape[1:3]
+    if w > width:
+        nh = int(round(h * width / w)) // 2 * 2
+        fr = np.stack([cv2.resize(f, (width, nh), interpolation=cv2.INTER_AREA) for f in fr])
+    from PIL import Image as PImage
+    imgs = [PImage.fromarray(f).quantize(colors=128, method=PImage.Quantize.MEDIANCUT) for f in fr]
+    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=int(1000 / fps), loop=0, optimize=True)
+    return Image(filename=str(path))
+
+
+def gif_from_video(src: str | Path, path: str | Path | None = None, fps: float | None = None, width: int = 320,
+                   max_frames: int = 48):
+    """GIF preview of an MP4 file (same name, .gif, unless `path` is given)."""
+    from .data import load_video, probe
+    src = Path(src)
+    fps = fps or probe(src)["fps"]
+    return gif(load_video(src, max_frames=max_frames), path or src.with_suffix(".gif"), fps=fps, width=width,
+               max_frames=max_frames)
+
+
+def side_by_side(clips: list[np.ndarray], labels: list[str], height: int = 200) -> np.ndarray:
+    """Tile clips horizontally at a common height and length, with a label burnt into each."""
+    import cv2
+    n = min(len(c) for c in clips)
+    out = []
+    for c, lab in zip(clips, labels):
+        h, w = c.shape[1:3]
+        nw = int(round(w * height / h)) // 2 * 2
+        r = np.stack([cv2.resize(f, (nw, height), interpolation=cv2.INTER_AREA) for f in c[:n]])
+        for f in r:
+            cv2.rectangle(f, (0, 0), (nw, 18), (0, 0, 0), -1)
+            cv2.putText(f, lab[:48], (4, 13), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 255, 255), 1, cv2.LINE_AA)
+        out.append(r)
+    return np.concatenate(out, axis=2)
