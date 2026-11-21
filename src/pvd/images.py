@@ -132,7 +132,10 @@ def clip_features(images: list[np.ndarray], batch: int = 32) -> np.ndarray:
     with torch.inference_mode():
         for i in range(0, len(images), batch):
             x = proc(images=images[i:i + batch], return_tensors="pt")["pixel_values"].to(dev, model.dtype)
-            f = model.get_image_features(pixel_values=x).float()
+            f = model.get_image_features(pixel_values=x)
+            # transformers 5.x returns an output object; pooler_output is the projected 768-d embedding
+            # (checked 2026-11-21: equals visual_projection(vision_model(x).pooler_output)).
+            f = (f.pooler_output if hasattr(f, "pooler_output") else f).float()
             out.append(torch.nn.functional.normalize(f, dim=-1).cpu().numpy())
     return np.concatenate(out)
 

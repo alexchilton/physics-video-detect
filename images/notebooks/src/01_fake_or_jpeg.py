@@ -187,8 +187,8 @@ ax.set(xlabel="blockiness (1 = no JPEG grid)", title="Tiny GenImage: one compres
 # A random subset of 500 images per generator and class (150 in QUICK mode) keeps it to minutes on a laptop.
 
 # %%
-sub = tiny.groupby(["generator", "label"], group_keys=False).apply(lambda d: d.sample(N_PER, random_state=0)).reset_index(drop=True)
-sub_u = unb.groupby("generator", group_keys=False).apply(lambda d: d.sample(min(len(d), N_PER), random_state=0)).reset_index(drop=True)
+sub = pd.concat([d.sample(N_PER, random_state=0) for _, d in tiny.groupby(["generator", "label"])]).reset_index(drop=True)
+sub_u = pd.concat([d.sample(min(len(d), N_PER), random_state=0) for _, d in unb.groupby("generator")]).reset_index(drop=True)
 X_a = I.cached_clip(f"tiny_raw_{N_PER}", sub.path.tolist())
 X_b = I.cached_clip(f"tiny_equal_{N_PER}", sub.path.tolist(), transform=I.equalise)
 X_c = I.cached_clip(f"unbiased_raw_{N_PER}", sub_u.path.tolist())
