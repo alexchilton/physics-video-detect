@@ -1,4 +1,4 @@
-# Handoff · 2026-11-21 evening (updated 21:55)
+# Handoff · 2026-11-21 evening (updated 22:15)
 
 State of the deepfake tutorial work, written before a planned stop (2026-11-22, 10:00: Microsoft exam, all Claude sessions closed).
 Read this first when resuming; then `git log --oneline | head -20`.
@@ -12,7 +12,7 @@ Read this first when resuming; then `git log --oneline | head -20`.
 | `voice/` | 01-04 | leading silence alone EER 16.1% vs LFCC 17.1% (LA); PA: shortcut gone, LA->PA transfer AUC 0.46; FLAC decode fix |
 | `images/` | 01-02 | "PNG or not" AUC 1.000 on GenImage; size leak 0.737 on "Unbiased"; CLIP probe 0.926 equalised |
 | `av/` | 01 | LAV-DF: duration shortcut AUC 0.632; lip sync r=0.17 on reals; 'both' fakes too well synced (0.60 vs 0.14), video-only drops (-0.13) |
-| `attacks/` | 01 | PGD at 1 grey level flips 100% of B7 fakes (34 crops) and the CLIP probe; random noise 0%; JPEG q90 keeps 65% of flips at eps 1, 91% at eps 2 |
+| `attacks/` | 01-02 | PGD at 1 grey level flips 100% of B7 fakes (34 crops) and the CLIP probe; random noise 0%; JPEG q90 keeps 65% of flips at eps 1, 91% at eps 2 |
 | `provenance/` | 01 | C2PA by hand: bit flip / comment / transplant = Invalid; re-save, screenshot, strip = no credential; signed crop keeps history |
 | `industry/` | 01 | base rates; voice LFCC catches 29% at 0.01% FPR; ~30,000 clean reals needed to claim 0.01%; cost model vs call-back |
 
@@ -58,7 +58,7 @@ Next, data on disk, no download:
 4. DONE: V5 audio laundering (voice 04): MP3 64 saturates LFCC (all scores 1.0), phone EER 0.546; Opus/EnCodec keep ranking but flag 97-100% of reals; padding fakes kills silence detector.
 5. DONE: W2 C2PA (provenance 01). c2pa-python 0.39 + cryptography installed as extra `provenance`; test files in data/c2pa_testfiles.
 6. DONE: E3 adversarial noise (attacks 01), full run.
-8. IN PROGRESS: attacks 02, reproduction of Carlini & Farid 2020 against Wang et al.'s ResNet-50 (weights in data/weights/cnndetection, weights_only=True loads). Clean AUC on Tiny GenImage BigGAN 0.969 (paper 0.966 on ProGAN); diffusion: GLIDE 0.80, ADM 0.66, SD 1.5 0.60.
+8. DONE: attacks 02, reproduction of Carlini & Farid 2020 (L0 curve matches; all-pixel AUC 0.033; Wang's twin checkpoint transfers, own surrogate does not) against Wang et al.'s ResNet-50 (weights in data/weights/cnndetection, weights_only=True loads). Clean AUC on Tiny GenImage BigGAN 0.969 (paper 0.966 on ProGAN); diffusion: GLIDE 0.80, ADM 0.66, SD 1.5 0.60.
 9. NEXT: attacks 03, targeted attack demo: a hand-drawn cartoon mouse -> CLIP zero-shot "Barack Obama" (scratch/mouse_to_obama.py: eps 1 gives 98.9%). No photo of a real person used or shown. Transfer to a second CLIP (ViT-B/32) needs Alex's OK for the download.
 10. Paper-reproduction series (Alex 2026-11-21 "sure"): order Carlini & Farid (02), Hussain 2021 + Athalye EOT (survive JPEG/H.264), Goodfellow FGSM, Liu 2017 ensemble transfer, Athalye BPDA on flow physics, Su one-pixel. Downloads for these: timm ImageNet models, CIFAR-10, RAFT.
 7. DONE: I5 attribution (images 02): 76.3% closed set; unseen generator flagged unknown 7-19%.
