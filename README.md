@@ -150,7 +150,7 @@ Moura, Daniel C., and Zvitia, Orly. "Nexar Collison Dataset." Hugging Face, 2025
 
 | folder | topic | headline result |
 |---|---|---|
-| [`dfdc/`](dfdc/README.md) | face swaps: the Kaggle Deepfake Detection Challenge, a miniature 1st-place pipeline, the real winning model, and the same model on FaceForensics++ and Celeb-DF | the winner catches identity swaps (AUC 0.94-0.97) and is at chance on expression re-enactment (0.54-0.57) and on fully generated people (Sora 0.47) |
+| [`dfdc/`](dfdc/README.md) | face swaps: the Kaggle Deepfake Detection Challenge, a miniature 1st-place pipeline, the real winning model, and the same model on FaceForensics++ and Celeb-DF | the winner catches identity swaps (AUC 0.94-0.97) and is at chance on expression re-enactment (0.54-0.57) and on fully generated people (Sora 0.47); real FF++ faces show no measurable pulse, so rPPG cannot separate real from fake there |
 | [`voice/`](voice/README.md) | synthetic and replayed speech: ASVspoof 2019 LA and PA | leading silence alone matches the LFCC baseline on LA (EER 16.1% vs 17.1%); a synthetic-speech detector is at chance on replay (AUC 0.46) |
 | [`images/`](images/README.md) | AI-generated images: GenImage's format and size leaks, a CLIP probe | "PNG or not" scores AUC 1.000; the CLIP probe keeps 0.926 after equalising format and size |
 | [`industry/`](industry/README.md) | detectors as decisions: base rates, false alarms a bank can live with, costs against a call-back | the voice detector with AUC 0.91 catches 29% of fakes at a 0.01% false-alarm rate; 0.01% needs about 30,000 clean real examples to claim |

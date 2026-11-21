@@ -92,5 +92,5 @@ Notebooks: `notebooks/` 00-05; README "Findings".
 ## What is still open
 
 * Matched fakes (the same scene, real vs generated from the same first frame) are being generated now; they remove every format confound at once.
-* "Does a deepfake have a pulse?": first measurements say the heartbeat signal is already gone in compressed real video, so it cannot separate real from fake there.
+* "Does a deepfake have a pulse?" (`dfdc/` 05): on 600 FaceForensics++ videos the real faces show no more heartbeat signal than the wall behind them, so "no pulse" cannot separate real from fake there. A pulse we write in ourselves is found and survives normal compression; the natural one was too weak before that.
 * The full queue is in `docs/HANDOFF.md`.

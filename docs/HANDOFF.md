@@ -8,7 +8,7 @@ Read this first when resuming; then `git log --oneline | head -20`.
 | folder | notebooks | headline |
 |---|---|---|
 | `notebooks/` (main project) | 00-05 | V-JEPA probe catches unseen Sora/Kling (AUC 0.88-0.97); flow physics does not generalise; README "Findings" |
-| `dfdc/` | 01-04 | DFDC winner catches identity swaps (FF++ 0.94-0.97, Celeb-DF 0.96), not re-enactment (0.54-0.57) or generated people (Sora 0.47); 04 has one FF++ person with five fakes |
+| `dfdc/` | 01-05 | DFDC winner catches identity swaps (FF++ 0.94-0.97, Celeb-DF 0.96), not re-enactment (0.54-0.57) or generated people (Sora 0.47); 04 has one FF++ person with five fakes |
 | `voice/` | 01-02 | leading silence alone EER 16.1% vs LFCC 17.1% (LA); PA: shortcut gone, LA->PA transfer AUC 0.46; FLAC decode fix |
 | `images/` | 01 | "PNG or not" AUC 1.000 on GenImage; size leak 0.737 on "Unbiased"; CLIP probe 0.926 equalised |
 | `industry/` | 01 | base rates; voice LFCC catches 29% at 0.01% FPR; ~30,000 clean reals needed to claim 0.01%; cost model vs call-back |
@@ -20,7 +20,7 @@ Each folder's README has the measured results. The main README has a table of al
 | item | state | how to resume |
 |---|---|---|
 | voice 03 AudioSeal attack lab | DONE and pushed 2026-11-21 (commit d411a07) | - |
-| **D2 rPPG "does a deepfake have a pulse?"** | helper `src/pvd/rppg.py` done and tested; notebook NOT written yet | Measured so far (write these into `dfdc/notebooks/src/05_pulse.py`): toy 72 bpm recovered (73.8); POS finds an injected trace pulse >= 0.2 grey levels (9/10 videos) and nothing below; FF++ c23 and DFDC real faces show no pulse (face SNR = background SNR, about -4 dB); a 0.5-grey pulse written into pixels survives H.264 CRF 0/18/23/30 (4/4 found) and dies at CRF 40. Conclusion to test at scale: these sources carry < 0.2 grey levels of pulse, so "no pulse" cannot separate real from fake here. Plan: toy, sensitivity curve, real/fake SNR per FF++ method (paired), CRF ladder, background and frozen-frame negatives, lessons. |
+| D2 rPPG "does a deepfake have a pulse?" (dfdc 05) | DONE and pushed 2026-11-21: real FF++ faces show no pulse (face SNR = wall SNR), so no-pulse AUC 0.47-0.50; Deepfakes 0.405 (fakes more periodic); written-in 0.5 grey pulse survives CRF 23 | open: Deepfakes flicker spectrum (HYPOTHESIS), raw FF++, CHROM |
 | **SVD matched-fakes pilot** | 2 of 12 clips at 15:42 (`data/generated_matched/svd_xt/`), about 18 min/clip on MPS | resumable: `PYTORCH_ENABLE_MPS_FALLBACK=1 .venv/bin/python -u scripts/generate_svd_matched.py > logs/svd_pilot.log 2>&1` skips finished clips. After 12: rebuild the manifest, add the matched-fakes analysis to the main project (real Physics-IQ take vs SVD continuation of the same switch frame). Clip 0002 shows the ball floating back up into its clamp. |
 
 ## 3 · Data on disk (`data/`, about 200 GB; disk had 54 GB free at 15:45)
