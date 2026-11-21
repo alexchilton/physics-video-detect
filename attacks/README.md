@@ -12,6 +12,7 @@ These notebooks measure how small that change can be for the detectors in this r
 | [`02_carlini_farid`](notebooks/02_carlini_farid.ipynb) | reproduction of Carlini & Farid (CVPRW 2020) against Wang et al.'s ResNet-50 on BigGAN: lowest-bit flips (L0 and all-pixel), a universal 24 × 24 patch, black box via a home-made surrogate and via Wang's second checkpoint; a resize confound | MPS, about 25 min (full) |
 | [`03_mouse_to_obama`](notebooks/03_mouse_to_obama.ipynb) | a targeted attack as a demo: a hand-drawn cartoon mouse that CLIP zero-shot calls "Barack Obama"; random noise, JPEG, another target, a second CLIP model | MPS, about 3 min |
 | [`04_survive_upload`](notebooks/04_survive_upload.ipynb) | does the change survive an upload? Plain PGD vs EOT through random JPEG (Athalye 2018, BPDA gradient; Hussain 2021), tested on JPEG and on H.264 CRF 23/28, which the attack never saw | MPS, about 25 min (full) |
+| [`05_fgsm_linear`](notebooks/05_fgsm_linear.ipynb) | reproduction of Goodfellow et al. (ICLR 2015): FGSM on four ImageNet models (ResNet-50, ConvNeXt-T, EfficientNet-B0, ViT-B/16), transfer, how linear the networks are locally, and the dimension argument tested exactly on a linear model (CIFAR-10) | MPS, about 15 min (full) |
 
 ## Measured in notebook 01 (full run, 2026-11-21)
 
@@ -43,7 +44,16 @@ These notebooks measure how small that change can be for the detectors in this r
 * **At ε = 8 the EOT attack survives a normal upload:** 100% of frames scored real after CRF 23, 91% after CRF 28 (PSNR about 34 dB, ESTIMATE).
 * **Random noise of the same size fools nothing**; the codec alone leaves clean fakes at P(fake) 0.99.
 
+## Measured in notebook 05 (full run, 2026-11-21; 500 ImageNet photos, 4 timm models; CIFAR-10 for the linear test)
+
+* **One FGSM step at 1 grey level** drops top-1 accuracy from 0.90-0.94 to 0.24-0.54; random ±1 noise changes nothing. A fire salamander (97%) becomes a common newt (92%) at ε = 2.
+* **Transfer is partial:** an ε = 4 image made on one model leaves the others at 0.69-0.88.
+* **"Too linear" holds for the ViT (real loss rise 0.2-0.7 of the linear prediction), not for ResNet-50 (12-34 times):** an over-confident model has a near-zero gradient that hides its slope.
+* **The dimension argument, exactly:** on a linear pixel model, the ε that flips the median image falls from 20.6 grey levels (192 inputs) to 3.0 (49,152 inputs, upscaled, no new information) at the same accuracy.
+
 ## Data and terms
+
+ImageNet models: timm `resnet50.a1_in1k`, `convnext_tiny.fb_in1k`, `efficientnet_b0.ra_in1k`, `vit_base_patch16_224.augreg2_in21k_ft_in1k` (safetensors). CIFAR-10: the binary release (`cifar-10-binary.tar.gz`, MD5 c32a1d4ab5d03f1284b67883e8d87530) in `data/cifar10/`, read with numpy, no pickle.
 
 FF++ (Deepfakes c23 and originals) and Tiny GenImage, as in `dfdc/` and `images/`. No face crop is displayed; only a generated GenImage picture is shown.
 DFDC winner weights: Selim Seferbekov's released checkpoint (seed 111), loaded with `torch.load(weights_only=True)` and an allow-list.
