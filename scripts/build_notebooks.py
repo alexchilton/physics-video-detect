@@ -1,7 +1,8 @@
-"""Build notebooks/*.ipynb from the percent-format sources in notebooks/src/*.py.
+"""Build <dir>/*.ipynb from the percent-format sources in <dir>/src/*.py (default dir: notebooks; also dfdc/notebooks).
 
 The .ipynb files are GENERATED. Edit notebooks/src/*.py and rerun:
     python scripts/build_notebooks.py            # build only
+    python scripts/build_notebooks.py 01 --dir dfdc/notebooks --execute
     python scripts/build_notebooks.py --execute  # build and execute (QUICK by default, PVD_QUICK=0 for full)
 
 Cell markers:  '# %%' starts a code cell, '# %% [markdown]' starts a markdown cell whose
@@ -46,21 +47,21 @@ def parse(text: str) -> list:
     return cells
 
 
-def build(name: str | None = None, execute: bool = False) -> None:
-    for src in sorted(SRC.glob("*.py")):
+def build(name: str | None = None, execute: bool = False, out: Path = OUT) -> None:
+    for src in sorted((out / "src").glob("*.py")):
         if name and name not in src.stem:
             continue
         nb = nbformat.v4.new_notebook()
         nb.cells = parse(src.read_text())
         nb.metadata["kernelspec"] = {"name": "pvd", "display_name": "pvd (py3.11)", "language": "python"}
-        dst = OUT / f"{src.stem}.ipynb"
+        dst = out / f"{src.stem}.ipynb"
         nbformat.write(nb, dst)
         print("built", dst.relative_to(ROOT), f"({len(nb.cells)} cells)")
         if execute:
             env = os.environ | {"PYTHONUNBUFFERED": "1"}
             r = subprocess.run([sys.executable, "-m", "nbconvert", "--to", "notebook", "--execute",
                                 "--inplace", "--ExecutePreprocessor.timeout=-1",
-                                "--ExecutePreprocessor.kernel_name=pvd", str(dst)], cwd=OUT, env=env)
+                                "--ExecutePreprocessor.kernel_name=pvd", str(dst)], cwd=out, env=env)
             if r.returncode:
                 sys.exit(f"execution failed: {dst.name}")
             print("executed", dst.name)
@@ -70,5 +71,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("name", nargs="?")
     ap.add_argument("--execute", action="store_true")
+    ap.add_argument("--dir", default="notebooks", help="notebook folder with a src/ subfolder, e.g. dfdc/notebooks")
     a = ap.parse_args()
-    build(a.name, a.execute)
+    build(a.name, a.execute, ROOT / a.dir)
