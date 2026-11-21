@@ -21,7 +21,7 @@ Each folder's README has the measured results. The main README has a table of al
 |---|---|---|
 | voice 03 AudioSeal attack lab | DONE and pushed 2026-11-21 (commit d411a07) | - |
 | D2 rPPG "does a deepfake have a pulse?" (dfdc 05) | DONE and pushed 2026-11-21: real FF++ faces show no pulse (face SNR = wall SNR), so no-pulse AUC 0.47-0.50; Deepfakes 0.405 (fakes more periodic); written-in 0.5 grey pulse survives CRF 23 | open: Deepfakes flicker spectrum (HYPOTHESIS), raw FF++, CHROM |
-| **SVD matched-fakes pilot** | 2 of 12 clips at 15:42 (`data/generated_matched/svd_xt/`), about 18 min/clip on MPS | resumable: `PYTORCH_ENABLE_MPS_FALLBACK=1 .venv/bin/python -u scripts/generate_svd_matched.py > logs/svd_pilot.log 2>&1` skips finished clips. After 12: rebuild the manifest, add the matched-fakes analysis to the main project (real Physics-IQ take vs SVD continuation of the same switch frame). Clip 0002 shows the ball floating back up into its clamp. |
+| SVD matched-fakes pilot + notebook 06 | DONE 2026-11-21: 12/12 clips, manifest rebuilt (backup scratch/manifest_before_svd.csv). Raw pairs: format-only 12/12. Real takes re-encoded to SVD format (data/clips/svd_format/): format-only 8/12 (AUC 0.54); V-JEPA 11/12 (0.898), flow physics 11/12 (0.871) | next: an unseen I2V model on the same 12 frames (needs MPS, ~20 min/clip for SVD-size models; tell iwb-agent1-03 first). NOTE: notebooks 00-05 now see 12 extra fakes in the manifest if re-run; their README numbers are from the 625-clip manifest |
 
 ## 3 · Data on disk (`data/`, about 200 GB; disk had 54 GB free at 15:45)
 

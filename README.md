@@ -174,6 +174,23 @@ One seed, small data: read the spread, not the third decimal.
 * **Nothing works without fakes in training.** Zero-shot (a density fitted on real clips only) is at chance for physics and surprise (0.47-0.49).
 * **File format separates the training data perfectly** (frame rate alone: AUC 1.000), so every table carries a format-only row. That row collapses on Sora and Kling (0.15-0.20), because they are 30 fps and high-resolution like the real clips.
 
+### Matched fakes (notebook 06, 2026-11-21)
+
+SVD-XT continued 12 Physics-IQ switch frames; each fake has a real twin filmed from the same start.
+Detectors are the probes of 05, trained without the 12 scenes.
+
+| detector | fake > its twin, raw files | fake > its twin, real re-encoded to SVD's format | AUC, format-matched |
+|---|---|---|---|
+| format only | 12 / 12 | 8 / 12 | 0.538 |
+| flow physics | 11 / 12 | 11 / 12 | 0.871 |
+| surprise | 9 / 12 | 9 / 12 | 0.693 |
+| DINOv2-S frames | 9 / 12 | 8 / 12 | 0.545 |
+| V-JEPA 2 pooled tokens | 12 / 12 | 11 / 12 | 0.898 |
+
+* Same first frame is not enough: SVD's file format alone separates the raw pairs perfectly. Re-encoding the real takes to 1024 x 576, 8 fps, 195 kb/s brings that row to chance.
+* After that, V-JEPA and flow physics still win 11 of 12 pairs (binomial p = 0.006). Flow physics, at chance across sources in 03/05, works when content and camera are fixed.
+* Caveat: 12 pairs, one seed, and SVD is a training generator. The matched test of an *unseen* image-to-video model is the next run.
+
 ### The one-off test (notebook 05)
 
 Trained on all 625 clips, then scored on generators it never saw; the threshold is set on real clips only (10% false alarms).

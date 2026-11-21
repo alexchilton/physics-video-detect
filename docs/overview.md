@@ -91,6 +91,6 @@ Notebooks: `notebooks/` 00-05; README "Findings".
 
 ## What is still open
 
-* Matched fakes (the same scene, real vs generated from the same first frame) are being generated now; they remove every format confound at once.
+* Matched fakes (`notebooks/` 06): 12 scenes, real vs Stable Video Diffusion from the same first frame. The same first frame was not enough: the file format alone still told them apart, 12 of 12. After re-encoding the real clips to the generator's format, V-JEPA and the hand-built motion features both pick the fake in 11 of 12 pairs. Small, one generator the probes had seen; an unseen generator on the same frames is next.
 * "Does a deepfake have a pulse?" (`dfdc/` 05): on 600 FaceForensics++ videos the real faces show no more heartbeat signal than the wall behind them, so "no pulse" cannot separate real from fake there. A pulse we write in ourselves is found and survives normal compression; the natural one was too weak before that.
 * The full queue is in `docs/HANDOFF.md`.
