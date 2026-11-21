@@ -1,0 +1,96 @@
+# Deepfake detection: what we measured, in one page
+
+Written for someone who knows machine learning but not the deepfake literature.
+Every number below comes from a notebook in this repository; the folder READMEs have the details, the confidence intervals and the caveats.
+AUC is the usual one: 0.5 is a coin toss, 1.0 is perfect.
+
+## The one idea behind everything
+
+A detector learns whatever separates its training "real" from its training "fake".
+In almost every public dataset we opened, something other than the fakery separates them: the file format, the image size, the frame rate, the silence before the first word.
+So the first job is always the same: **find the cheap shortcut, remove it, and see what is left.**
+
+---
+
+## 1 · The famous face-swap detector catches face swaps, and only face swaps
+
+The winner of Kaggle's US$1 M Deepfake Detection Challenge (2020) is an EfficientNet-B7 on face crops.
+We ran it, unchanged, on fakes it never saw.
+
+![one person, five fakes](overview/one_person_five_fakes.png)
+
+*One real person (left) and five fakes made from the same video. Bottom row: where the pixels changed. The three **swaps** (Deepfakes, FaceSwap, FaceShifter) put another person's face in; the two **re-enactments** (Face2Face, NeuralTextures) keep the person's own face and only move it.*
+
+![winner per method](overview/auc_per_method.png)
+
+| fakes | AUC |
+|---|---|
+| face swaps (FaceForensics++, Celeb-DF) | 0.94 - 0.97 |
+| expression re-enactment (FaceForensics++) | 0.54 - 0.57, a coin toss |
+| fully generated people (Sora, Kling) | 0.47 - 0.58, a coin toss |
+| real web videos called "fake" | 41% of them |
+
+**In plain words:** the detector learned "a foreign face was pasted in". If nothing was pasted, it has nothing to find. And it flags 41% of ordinary web videos as fake.
+Notebooks: `dfdc/` 03 and 04.
+
+## 2 · A popular AI-image benchmark is solved by the file header
+
+![image leak](overview/image_leak.png)
+
+In GenImage (a widely cited benchmark), every real photo is a JPEG and every AI image is a PNG. One bit, "is it a PNG?", scores AUC **1.000**.
+A "fixed" version converts everything to JPEG, but the AI images are still square at 256 or 512 px, so the image size alone still scores 0.737.
+A real model (a linear probe on frozen CLIP features) barely cares: 0.926 after we equalise format and size, 0.929 on the fixed benchmark. The hardest generator was the most recent and most photographic one (Midjourney, 0.876).
+Notebook: `images/` 01.
+
+## 3 · Fake voices are given away by silence
+
+![silence](overview/silence.png)
+
+In ASVspoof 2019 (the standard benchmark for fake speech), the fake recordings start talking sooner than the real ones.
+The length of the silence before the first word, one number and no model, detects fakes from 13 unseen systems with AUC 0.88. That is about as good as the official baseline detector (equal error rate 16.1% vs 17.1%).
+Cut the silence off every file, and the baseline detector's error rises from 17% to 27%.
+In the replay version of the benchmark (a recording played back through a loudspeaker) the shortcut disappears, and a detector trained on synthetic voices is at chance (AUC 0.46) on replayed ones.
+Notebooks: `voice/` 01 and 02.
+
+## 4 · Watermarks survive MP3 but not a neural codec
+
+![attack map](overview/attack_map.png)
+
+Instead of detecting fakes, a generator can sign its output. Meta's AudioSeal hides a 16-bit message in speech and finds it again sample by sample.
+MP3, AAC, Opus, a phone line and filters do nothing to it (100% found, message intact), and it never fired on 2,500 clean clips.
+But one pass through a neural audio codec (EnCodec), which damages the sound less than a phone call, **erases the message every time** and makes clean speech look faintly marked.
+So "no watermark found" proves nothing.
+Notebook: `voice/` 03.
+
+## 5 · A good AUC is not a useful detector
+
+![base rate](overview/base_rate.png)
+
+If 1 call in 10,000 is a fake, a detector that catches 99% of fakes with 1% false alarms is wrong in 99 of 100 alarms.
+Our own voice detector (AUC 0.91) catches 49% of fakes at 1% false alarms and 29% at 0.01%.
+To even *claim* a 0.01% false-alarm rate you need about 30,000 clean real examples with no alarm; none of the public datasets we used has that many.
+In a simple cost model, the cheapest policy is "call the customer back on a known number when the detector alarms": the detector only decides who gets the call.
+Notebook: `industry/` 01.
+
+## 6 · Physics is not the giveaway we hoped for
+
+The original question of this repository: do AI videos break physics (things fall wrong, liquids misbehave), and can we measure that?
+Hand-built physics features from optical flow did not generalise to new sources and generators (AUC 0.50 on average).
+What did work is a learned video representation: a linear probe on frozen V-JEPA 2 features caught clips from generators it never saw (Kling 0.90-0.97, Sora 0.88).
+Surprise: generated clips were *less* surprising to the world model than real ones, not more.
+Notebooks: `notebooks/` 00-05; README "Findings".
+
+---
+
+## If someone sends you a suspicious video or call
+
+1. **Ask how it reached you**, not just what it shows. Every platform re-compresses, and compression removes the fine traces detectors use.
+2. **A detector score is a hint, not a verdict.** Know which kind of fake it was trained on; a face-swap detector says nothing about a fully generated video.
+3. **Check out of band.** Call the person back on a number you already have. It works however good the fake is.
+4. **A watermark found is strong evidence; no watermark proves nothing.**
+
+## What is still open
+
+* Matched fakes (the same scene, real vs generated from the same first frame) are being generated now; they remove every format confound at once.
+* "Does a deepfake have a pulse?": first measurements say the heartbeat signal is already gone in compressed real video, so it cannot separate real from fake there.
+* The full queue is in `docs/HANDOFF.md`.

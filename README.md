@@ -146,6 +146,8 @@ Moura, Daniel C., and Zvitia, Orly. "Nexar Collison Dataset." Hugging Face, 2025
 
 ## More deepfake tutorials in this repository
 
+**Start here:** [`docs/overview.md`](docs/overview.md) is a one-page summary of what we measured, with one picture per finding.
+
 | folder | topic | headline result |
 |---|---|---|
 | [`dfdc/`](dfdc/README.md) | face swaps: the Kaggle Deepfake Detection Challenge, a miniature 1st-place pipeline, the real winning model, and the same model on FaceForensics++ and Celeb-DF | the winner catches identity swaps (AUC 0.94-0.97) and is at chance on expression re-enactment (0.54-0.57) and on fully generated people (Sora 0.47) |
