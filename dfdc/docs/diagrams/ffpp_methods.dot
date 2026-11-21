@@ -1,0 +1,22 @@
+digraph G {
+  rankdir=TB; fontname="Helvetica"; label="FaceForensics++: three ways to fake target video A using source video B"; labelloc=t; fontsize=14;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#2d3748"];
+  edge [color="#2d3748", fontsize=9, fontname="Helvetica"];
+  subgraph cluster_swap { label="IDENTITY SWAP  (Deepfakes, FaceSwap, FaceShifter)"; style="rounded"; color="#c53030"; fontname="Helvetica";
+    sA [label="A's video\n(head, body, room)", fillcolor="#ebf4ff"]; sB [label="B's face\n(identity)", fillcolor="#ebf4ff"];
+    sM [label="swap: B's inner face is\ngenerated / warped to A's pose\nand blended into A's frame", fillcolor="#fefcbf"];
+    sF [label="FAKE: A's head, B's face\nchanged: the whole inner face\nleft behind: a blend border", fillcolor="#fed7d7"];
+    sA -> sM; sB -> sM; sM -> sF; }
+  subgraph cluster_reen { label="EXPRESSION RE-ENACTMENT  (Face2Face)"; style="rounded"; color="#2b6cb0"; fontname="Helvetica";
+    rA [label="A's video", fillcolor="#ebf4ff"]; rB [label="B's video\n(expressions only)", fillcolor="#ebf4ff"];
+    rM [label="fit a 3D face model to both;\ncopy B's expression parameters to A;\nre-render A's face (graphics)", fillcolor="#fefcbf"];
+    rF [label="FAKE: still A's face,\nmoving like B\nchanged: mouth, jaw, cheeks", fillcolor="#fed7d7"];
+    rA -> rM; rB -> rM; rM -> rF; }
+  subgraph cluster_nt { label="NEURAL RE-RENDERING  (NeuralTextures)"; style="rounded"; color="#2f855a"; fontname="Helvetica";
+    nA [label="A's video", fillcolor="#ebf4ff"]; nB [label="B's video\n(expressions only)", fillcolor="#ebf4ff"];
+    nM [label="as Face2Face for the geometry,\nbut a texture LEARNED from A's video\nand a neural renderer paint the face", fillcolor="#fefcbf"];
+    nF [label="FAKE: A's face, B's expressions\nchanged: the smallest area of all (4% measured)\nno graphics shading artefacts", fillcolor="#fed7d7"];
+    nA -> nM; nB -> nM; nM -> nF; }
+  note [shape=note, fillcolor="#fefcbf", label="A swap detector looks for a FOREIGN face pasted in.\nRe-enactment has no foreign face: the identity is A's own,\nso a swap detector has little to find (measured in section 2)."];
+  sF -> note [style=invis]; rF -> note [style=invis]; nF -> note [style=invis];
+}

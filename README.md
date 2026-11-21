@@ -146,11 +146,11 @@ Moura, Daniel C., and Zvitia, Orly. "Nexar Collison Dataset." Hugging Face, 2025
 
 ## More deepfake tutorials in this repository
 
-| folder | topic |
-|---|---|
-| [`dfdc/`](dfdc/README.md) | the Kaggle Deepfake Detection Challenge (face swaps): what the top five did, a miniature 1st-place pipeline, the real winning model, and whether it catches fully generated people |
-| `voice/` | synthetic speech: the silence shortcut in ASVspoof 2019 (in progress) |
-| `images/` | AI-generated images: the JPEG/size leak in GenImage and a CLIP probe (in progress) |
+| folder | topic | headline result |
+|---|---|---|
+| [`dfdc/`](dfdc/README.md) | face swaps: the Kaggle Deepfake Detection Challenge, a miniature 1st-place pipeline, the real winning model, and the same model on FaceForensics++ and Celeb-DF | the winner catches identity swaps (AUC 0.94-0.97) and is at chance on expression re-enactment (0.54-0.57) and on fully generated people (Sora 0.47) |
+| [`voice/`](voice/README.md) | synthetic and replayed speech: ASVspoof 2019 LA and PA | leading silence alone matches the LFCC baseline on LA (EER 16.1% vs 17.1%); a synthetic-speech detector is at chance on replay (AUC 0.46) |
+| [`images/`](images/README.md) | AI-generated images: GenImage's format and size leaks, a CLIP probe | "PNG or not" scores AUC 1.000; the CLIP probe keeps 0.926 after equalising format and size |
 
 The ranked list of further topics (voice, video, image, watermarking, provenance, the industry) is in `docs/tutorial_ideas_fable_2026-11-21.md`.
 

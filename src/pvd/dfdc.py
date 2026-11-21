@@ -275,3 +275,90 @@ def winner_predict(model, crops: np.ndarray, batch: int = 8) -> np.ndarray:
             x = ((x - mean) / std).to(dev)
             out.append(torch.sigmoid(model(x)).float().cpu().numpy()[:, 0])
     return np.concatenate(out) if out else np.zeros(0)
+
+
+# ----------------------------------------------------------------- FaceForensics++ and Celeb-DF (notebook 04)
+FFPP = C.DATA / "ffpp"
+FFPP_BENCH = C.DATA / "ffpp_benchmark" / "faceforensics_benchmark_images"
+CELEBDF = C.DATA / "celebdf"
+FFPP_METHODS = {"Deepfakes": "autoencoder face swap (the original 2017 'deepfakes' code)",
+                "Face2Face": "expression transfer by 3D face model fitting and re-rendering (graphics, no learning)",
+                "FaceSwap": "face swap by landmark fitting and blending (graphics, no learning)",
+                "NeuralTextures": "expression transfer: a learned neural texture re-renders the mouth region",
+                "FaceShifter": "face swap by a GAN with occlusion handling (2020, added to FF++ later)"}
+
+
+def ffpp_rows(comp: str = "c23", n_targets: int | None = None) -> pd.DataFrame:
+    """One row per FF++ video. A fake 'TTT_SSS' puts something of source video SSS onto target video
+    TTT, so it shares background, body and camera with original TTT: group = target id."""
+    odir = FFPP / "original_sequences" / "youtube" / comp / "videos"
+    targets = sorted(p.stem for p in odir.glob("*.mp4"))
+    targets = set(targets[:n_targets] if n_targets else targets)
+    rows = [{"path": str(odir / f"{t}.mp4"), "method": "original", "label": 0, "target": t, "source": t, "comp": comp}
+            for t in sorted(targets)]
+    for m in FFPP_METHODS:
+        mdir = FFPP / "manipulated_sequences" / m / comp / "videos"
+        for p in sorted(mdir.glob("*.mp4")):
+            t, s = p.stem.split("_")
+            if t in targets:
+                rows.append({"path": str(p), "method": m, "label": 1, "target": t, "source": s, "comp": comp})
+    df = pd.DataFrame(rows)
+    df["name"] = "ffpp_" + comp + "_" + df.method + "_" + df.path.map(lambda s: Path(s).stem)
+    df["group"] = df.target
+    return df
+
+
+def celebdf_test_rows() -> pd.DataFrame:
+    """Celeb-DF v2 official test list (517 videos). In the list file 1 = real; here label 1 = fake.
+    group = the identity in the frame (Celeb-real/id0_0000 and Celeb-synthesis/id0_id16_0000 both
+    show id0's video), so a fake and its real source stay in one bootstrap cluster."""
+    rows = []
+    for line in (CELEBDF / "List_of_testing_videos.txt").read_text().split("\n"):
+        if not line.strip():
+            continue
+        lab, rel = line.split()
+        folder, stem = rel.split("/")[0], Path(rel).stem
+        rows.append({"path": str(CELEBDF / rel), "label": 1 - int(lab), "folder": folder,
+                     "group": stem if folder == "YouTube-real" else stem.split("_")[0],
+                     "name": "celebdf_" + folder + "_" + stem})
+    return pd.DataFrame(rows)
+
+
+def read_frames_at(path: str | Path, idx) -> np.ndarray:
+    """RGB frames at exactly these indices (sequential decode). Used to compare a fake with its
+    original frame by frame: both FF++ videos have the same frame numbering."""
+    import cv2
+    want, out = sorted(set(int(i) for i in idx)), {}
+    cap = cv2.VideoCapture(str(path))
+    i = 0
+    while i <= want[-1]:
+        if not cap.grab():
+            break
+        if i in want:
+            ok, f = cap.retrieve()
+            if ok:
+                out[i] = cv2.cvtColor(f, cv2.COLOR_BGR2RGB)
+        i += 1
+    cap.release()
+    return np.stack([out[i] for i in want if i in out]) if out else np.zeros((0, 1, 1, 3), np.uint8)
+
+
+def swap_difference(orig_path, fake_path, idx, size: int = 256) -> dict | None:
+    """|fake - original| inside the original's face box, frame by frame, as a (size, size) mean map,
+    plus the original's landmarks in crop pixels (to say WHERE on the face the change is)."""
+    a, b = read_frames_at(orig_path, idx), read_frames_at(fake_path, idx)
+    k = min(len(a), len(b))
+    maps, lms = [], []
+    for fa, fb in zip(a[:k], b[:k]):
+        if fa.shape != fb.shape:
+            continue
+        faces = detect(fa)
+        if not len(faces):
+            continue
+        ca, lm = crop(fa, faces[0], size)
+        cb, _ = crop(fb, faces[0], size)
+        maps.append(np.abs(ca.astype(np.float32) - cb.astype(np.float32)).mean(-1))
+        lms.append(lm)
+    if not maps:
+        return None
+    return {"map": np.mean(maps, 0), "landmarks": np.mean(lms, 0)}

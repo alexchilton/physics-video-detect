@@ -20,9 +20,10 @@ It explains what the top five did, rebuilds the winner's recipe at laptop scale 
 | [`01_the_challenge`](notebooks/01_the_challenge.ipynb) | how a face swap is made, the fake-minus-original map that shows exactly where the manipulation is, log loss by worked examples, the public/private shake-up, the top five side by side, a metadata leak measured on the sample | CPU, minutes |
 | [`02_mini_winner`](notebooks/02_mini_winner.ipynb) | three levels of leakage measured on one model, fine-tuning with and without landmark blackout, six frame-to-video aggregation rules, Grad-CAM tested against the true swap region | Apple MPS / GPU, ~30 min |
 | [`03_winner_and_beyond`](notebooks/03_winner_and_beyond.ipynb) | the real 1st-place EfficientNet-B7 on the sample, its Grad-CAM against the swap, and whether it catches fully generated people (Sora, Kling, ModelScope, CogVideo, SVD) | Apple MPS / GPU, ~20 min |
+| [`04_ffpp_celebdf`](notebooks/04_ffpp_celebdf.ipynb) | FaceForensics++: one person and five fakes side by side, where each method changes the pixels, the DFDC winner per method at c23 and c40, Celeb-DF v2, and one honest submission file for the FF++ hidden benchmark | Apple MPS / GPU, about 30 min (FF++ and Celeb-DF downloads need the authors' forms) |
 
 Background: [`docs/winners.md`](docs/winners.md) has every number about the competition with its source (paper, Meta's blog, the winners' code and write-ups); unverified points are marked.
-Diagrams: [`docs/diagrams/`](docs/diagrams/) ([face swap](docs/diagrams/face_swap.png), [1st-place pipeline](docs/diagrams/winner_pipeline.png), [leakage](docs/diagrams/leakage.png)).
+Diagrams: [`docs/diagrams/`](docs/diagrams/) ([face swap](docs/diagrams/face_swap.png), [1st-place pipeline](docs/diagrams/winner_pipeline.png), [leakage](docs/diagrams/leakage.png), [FF++ method families](docs/diagrams/ffpp_methods.png)).
 
 ![1st place pipeline](docs/diagrams/winner_pipeline.png)
 
@@ -108,3 +109,22 @@ Code: `src/pvd/dfdc.py` (face detection with OpenCV YuNet, crops, landmark black
 
 The DFDC sample videos come from Kaggle after accepting the competition rules; the actors consented to appearing in a deepfake dataset.
 Face images appear in the notebooks for teaching; nothing here is used to create manipulated media.
+
+### Measured in notebook 04 (FaceForensics++ and Celeb-DF, the same winner B7 unchanged, 2026-11-21)
+
+100 FF++ target videos per method (each with its original), 16 face crops per video; AUC vs the 100 originals with 95% CIs over target videos.
+
+| FF++ method | family | AUC c23 | AUC c40 | share of face crop changed |
+|---|---|---|---|---|
+| Deepfakes | identity swap | **0.969** [0.94, 0.99] | 0.892 | 11.1% |
+| FaceSwap | identity swap | 0.937 [0.90, 0.97] | 0.875 | 11.4% |
+| FaceShifter | identity swap | 0.769 [0.70, 0.83] | (not downloaded) | 10.9% |
+| NeuralTextures | re-enactment | 0.567 [0.48, 0.64] | 0.509 | 4.0% |
+| Face2Face | re-enactment | **0.537** [0.45, 0.62] | 0.509 | 5.7% |
+| Celeb-DF v2 test (518 videos) | identity swap | **0.960** [0.94, 0.98] | | |
+
+* **The winner is a face-swap detector.** It catches swaps and is at chance on expression re-enactment, where the person keeps their own face. Across the five methods, AUC follows the share of pixels changed (rank correlation 0.80, five points).
+* **Re-enactment is hard because it changes little, not because it changes only the mouth.** Every method puts 2.5 to 4 times its area share of the difference in the mouth box; re-enactment simply changes half as many pixels.
+* **Compression hurts the swaps most:** c23 to c40 costs 0.06 to 0.08 AUC on the swaps; the re-enactments were already near chance.
+* **Celeb-DF is not harder for this model** (0.960): it was built to be harder for FF++-trained detectors, and its fakes are identity swaps, which DFDC trained the winner on.
+* **The metric picks the threshold.** Choosing the benchmark threshold by the mean of five per-class accuracies (four fake methods, one real) gives 0.0078 and calls 99.5% of real videos fake. Balanced real/fake accuracy gives 0.24 (86.5% of real videos kept, 53% of fakes caught). The submission file uses the balanced rule; it is written to `outputs/dfdc04/` and **not submitted**: the result would go public under a name, so that is the user's decision.
