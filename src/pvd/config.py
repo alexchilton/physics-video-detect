@@ -49,7 +49,7 @@ NON_FLUID_PERSPECTIVES = ["center"]
 TOPICS = {
     "crash":         dict(rx=r"\b(crash|crashes|crashed|crashing|collision\w*|collid\w*|accident\w*|wreck\w*|explod\w*|explosion\w*)\b"),
     "gas":           dict(rx=r"\b(smok\w*|steam\w*|fire|fires|flame\w*|fog|foggy|mist|misty|vapou?r)\b"),
-    "liquid":        dict(rx=r"\b(water\w*|wave\w*|pour\w*|splash\w*|river\w*|rain\w*|liquid\w*|ocean|sea|lake)\b"),
+    "liquid":        dict(rx=r"\b(water|waters|waterfalls?|watery|waves?|pour\w*|splash\w*|rivers?|rain|raining|rainfall|rainy|liquids?|ocean|sea|lake)\b"),
     "falling_rigid": dict(rx=r"\b(fall\w*|fell|drop\w*|tumbl\w*|bounc\w*|ball|balls|throw\w*|kick\w*|domino\w*|roll\w*)\b"),
     "people":        dict(rx=r"\b(man|men|woman|women|person|people|boy\w*|girl\w*|child\w*|kid\w*|player\w*|athlet\w*|dancer\w*|skater\w*|surfer\w*)\b", label="People"),
     "animals":       dict(rx=r"\b(dog|dogs|cat|cats|horse\w*|bird\w*|fish|cow\w*|lion\w*|elephant\w*)\b", label="Animals"),

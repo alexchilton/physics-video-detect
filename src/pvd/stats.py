@@ -44,6 +44,13 @@ def bootstrap_ci(fn, y: np.ndarray, x: np.ndarray, groups: np.ndarray | None = N
     rng = np.random.default_rng(seed)
     y, x = np.asarray(y), np.asarray(x, float)
     point = fn(y, x)
+    if groups is not None:
+        for c in np.unique(y):
+            k = len(np.unique(np.asarray(groups)[y == c]))
+            if k < 5:
+                import warnings
+                warnings.warn(f"bootstrap_ci: class {c} has only {k} clusters; the CI is about the min-max "
+                              f"of {k} cluster estimates, not a 95% interval. Use ci_groups() or per-cluster values.")
     vals = []
     idx_by_class = [np.flatnonzero(y == c) for c in np.unique(y)]
     for _ in range(n_boot):
@@ -81,7 +88,8 @@ def feature_table(df: pd.DataFrame, features: list[str], label: str = "label", g
     AUC < 0.5 means the feature is LOWER for fakes; |AUC - 0.5| is the separation.
     """
     y = (df[label] == "fake").astype(int).to_numpy()
-    g = df[group].to_numpy() if group else None
+    # group="group" means the manifest groups; fakes are then resampled as single clips (see ci_groups)
+    g = ci_groups(df) if group == "group" else (df[group].to_numpy() if group else None)
     rows = []
     for f in features:
         x = df[f].to_numpy(float)
@@ -102,3 +110,24 @@ def percentile_of(value: float, ref: np.ndarray) -> float:
     if not len(ref) or not np.isfinite(value):
         return np.nan
     return float(100 * ((ref < value).mean() + 0.5 * (ref == value).mean()))
+
+
+def ci_groups(df: pd.DataFrame) -> np.ndarray:
+    """Bootstrap groups for real-vs-fake AUCs: scenes for real clips, single clips for fakes.
+
+    With only 3 generators, resampling generators gives a CI that is just the min-max of 3 numbers
+    (review 2026-11-21). So the CI covers sampling noise WITHIN the generators we have, and the
+    spread BETWEEN generators is reported separately by per_generator_auc().
+    """
+    return np.where(df.label.to_numpy() == "fake", "clip:" + df.clip_id.astype(str).to_numpy(), df.group.astype(str).to_numpy())
+
+
+def per_generator_auc(df: pd.DataFrame, score: np.ndarray) -> dict:
+    """AUC of each generator's fakes against ALL real clips."""
+    y = (df.label == "fake").to_numpy().astype(int)
+    score = np.asarray(score, float)
+    out = {}
+    for g in sorted(df.loc[df.label == "fake", "generator"].unique()):
+        m = (df.label == "real").to_numpy() | (df.generator == g).to_numpy()
+        out[g] = auc(y[m], score[m])
+    return out

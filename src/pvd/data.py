@@ -20,6 +20,11 @@ from tqdm.auto import tqdm
 from . import config as C
 from .download import N_PIQ_SCENES, keywords_in, parse_piq_name
 
+# Seconds of video kept BEFORE an annotated event (Nexar collision, UCF-Crime event start).
+# The COMMON view analyses only the first 14 frames (~1.9 s), so the event must sit inside them.
+# Was 3.5 s (Nexar) and 1.5 s (UCF): no Nexar clip contained its crash (review 2026-11-21).
+PRE_EVENT_S = 1.0
+
 MANIFEST_COLUMNS = [
     "clip_id", "path", "label", "source", "generator", "scenario", "scenario_id", "take_num",
     "perspective", "topic", "keywords", "caption", "group", "pair_id",
@@ -197,7 +202,7 @@ def vript_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
 
 
 def nexar_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
-    """Real dashcam collisions: the 5 s window [event - 3.5 s, event + 1.5 s] of each Nexar clip."""
+    """Real dashcam collisions: the 5 s window from PRE_EVENT_S before the annotated event."""
     root = root or C.RAW / "nexar"
     sel_file = root / "selection.json"
     if not sel_file.exists():
@@ -205,10 +210,10 @@ def nexar_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
     rows = []
     for s in tqdm(json.loads(sel_file.read_text()), desc="normalise nexar"):
         src = Path(s["path"])
-        cid = _clip_id("nexar", s["member"])
+        cid = _clip_id("nexar", s["member"], f"pre{PRE_EVENT_S}")
         dst = C.CLIPS / "nexar" / f"{cid}.mp4"
         if rebuild or not dst.exists():
-            normalise(src, dst, start=max(0.0, s["time_of_event"] - 3.5))
+            normalise(src, dst, start=max(0.0, s["time_of_event"] - PRE_EVENT_S))
         rows.append(_row(src, dst, clip_id=cid, label="real", source="nexar", generator="real_dashcam",
                          scenario="dashcam:crash", keywords="collision", caption=s["caption"], topic="crash",
                          group=f"nexar:{s['member']}", pair_id=None))
@@ -216,7 +221,7 @@ def nexar_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
 
 
 def ucf_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
-    """Real CCTV clips (UCF-Crime, 320x240). Event clips: the 5 s from 1.5 s before the annotated
+    """Real CCTV clips (UCF-Crime, 320x240). Event clips: the 5 s from PRE_EVENT_S before the annotated
     event start. Normal clips: the 5 s starting at 30 % of the video."""
     root = root or C.RAW / "ucf_crime"
     sel_file = root / "selection.json"
@@ -229,10 +234,10 @@ def ucf_rows(root: Path | None = None, rebuild: bool = False) -> list[dict]:
             continue
         info = probe(src)
         if s["event_start_frame"] is not None:
-            start = max(0.0, s["event_start_frame"] / info["fps"] - 1.5)
+            start = max(0.0, s["event_start_frame"] / info["fps"] - PRE_EVENT_S)
         else:
             start = max(0.0, 0.3 * info["duration"])
-        cid = _clip_id("ucf", s["member"])
+        cid = _clip_id("ucf", s["member"], f"pre{PRE_EVENT_S}") if s["event_start_frame"] is not None else _clip_id("ucf", s["member"])
         dst = C.CLIPS / "ucf_crime" / f"{cid}.mp4"
         if rebuild or not dst.exists():
             normalise(src, dst, start=start)
@@ -357,3 +362,79 @@ def common_view(frames: np.ndarray, fps: float, target_fps: float, seconds: floa
     if seconds is not None:
         out = out[: int(round(seconds * fps / step))]
     return out
+
+
+# ----------------------------------------------------------------- notebook 05: unseen generators, blur-matched reals
+EXTRA_MANIFEST = C.DATA / "manifest_05.csv"
+UNSEEN_ROOT = C.RAW / "genvidbench" / "unseen" / "x"
+NOT_SORA = ("Figure Status", "Sora | OpenAI")       # a robot demo and two compilation reels, not single Sora clips
+
+
+def unseen_rows(n_kling_per_mode: int = 25, seed: int = C.SEED, rebuild: bool = False) -> list[dict]:
+    """Sora and Kling clips from GenVidBench's 6.7m folder: generators no detector was trained on.
+
+    They have no captions, so they get topic 'unknown'. Each clip is its own group.
+    """
+    rng = np.random.default_rng(seed)
+    picks = [("sora", p) for p in sorted((UNSEEN_ROOT / "OpenAI_Sora").glob("*.mp4"))
+             if not p.name.startswith(NOT_SORA)]
+    for mode in ["I2V", "T2V"]:
+        files = sorted((UNSEEN_ROOT / "keling" / mode).glob("*.mp4"))
+        picks += [(f"kling_{mode.lower()}", files[i]) for i in sorted(rng.choice(len(files), min(n_kling_per_mode, len(files)), replace=False))]
+    rows = []
+    for gen, src in tqdm(picks, desc="normalise unseen"):
+        cid = _clip_id("unseen", gen, src.name)
+        dst = C.CLIPS / "unseen" / f"{cid}.mp4"
+        if rebuild or not dst.exists():
+            normalise(src, dst)
+        rows.append(_row(src, dst, clip_id=cid, label="fake", source="unseen", generator=gen,
+                         scenario="web:" + src.stem, topic="unknown", caption=src.stem,
+                         group=f"unseen:{cid}", pair_id=None))
+    return rows
+
+
+def blurmatch(src: Path, dst: Path, short_side: int) -> Path:
+    """Down-scale a normalised clip to `short_side`, scale back to SHORT_SIDE, re-encode the same way.
+
+    This copies what happens to a generator's 256-704 px output in the shared pipeline.
+    """
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    s1 = f"scale='if(gt(iw,ih),-2,{short_side})':'if(gt(iw,ih),{short_side},-2)':flags=area"
+    s2 = f"scale='if(gt(iw,ih),-2,{C.SHORT_SIDE})':'if(gt(iw,ih),{C.SHORT_SIDE},-2)':flags=bicubic"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vf", f"{s1},{s2},format=yuv420p",
+                    "-c:v", C.CODEC, "-crf", str(C.CRF), "-preset", C.PRESET, "-an", str(dst)], check=True)
+    return dst
+
+
+def blurmatch_rows(df: pd.DataFrame, seed: int = C.SEED, rebuild: bool = False) -> list[dict]:
+    """One degraded copy of every real clip, at a short side drawn from the fakes' native sizes.
+
+    Clips already smaller than the draw (UCF-Crime, 240 px) are copied unchanged in size.
+    The copy keeps the original's group, so grouped CV never splits a scene.
+    """
+    rng = np.random.default_rng(seed)
+    fake_sides = sorted(df[df.label == "fake"][["native_w", "native_h"]].min(axis=1).astype(int).unique())
+    rows = []
+    for r in tqdm(df[df.label == "real"].itertuples(), total=int((df.label == "real").sum()), desc="blur-match"):
+        native = int(min(r.native_w, r.native_h))
+        s = min(int(rng.choice(fake_sides)), native)
+        cid = "bm_" + r.clip_id
+        dst = C.CLIPS / "blurmatch" / f"{cid}.mp4"
+        if rebuild or not dst.exists():
+            blurmatch(C.ROOT / r.path, dst, s)
+        row = {k: getattr(r, k) for k in MANIFEST_COLUMNS}
+        d = probe(dst)
+        row.update(clip_id=cid, path=str(dst.relative_to(C.ROOT)), source=r.source + "+blurmatch",
+                   native_w=s if r.native_w <= r.native_h else round(s * r.native_w / r.native_h),
+                   native_h=s if r.native_h <= r.native_w else round(s * r.native_h / r.native_w),
+                   n_frames=d["frames"], fps=round(d["fps"], 3), upscale=round(C.SHORT_SIDE / s, 3))
+        rows.append(row)
+    return rows
+
+
+def build_extra_manifest(rebuild: bool = False) -> pd.DataFrame:
+    """Manifest for notebook 05: unseen-generator fakes plus blur-matched copies of every real clip."""
+    base = pd.read_csv(C.MANIFEST)
+    df = pd.DataFrame(unseen_rows(rebuild=rebuild) + blurmatch_rows(base, rebuild=rebuild), columns=MANIFEST_COLUMNS)
+    df.to_csv(EXTRA_MANIFEST, index=False)
+    return df

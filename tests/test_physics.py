@@ -141,3 +141,22 @@ def test_trajectory_recovers_gravity_and_flags_teleport():
     # passthrough (no collision at all) has almost none.
     assert stats("teleport")["jump_rel"] > 2 * stats("real")["jump_rel"]
     assert stats("passthrough")["jump_rel"] < 0.2 * stats("real")["jump_rel"]
+
+
+def test_pipeline_recovers_gravity_and_flags_teleport_and_vanishing():
+    # The REAL pipeline (RAFT flow + heuristic motion mask), not the true flow.
+    # Guards the bug found on 2026-11-21: the mask was 84 % background, which diluted the ball's
+    # velocity until real gravity (0.35) measured 0.046 and floaty (0.087) measured 0.007.
+    from pvd import flow as FL, masks as MK
+
+    def stats(v):
+        fr, _ = S.toy_ball(64, 160, v)
+        fl = FL.raft(fr)
+        return P.trajectory_stats(fl, MK.motion_mask(fl, fr))
+    real, floaty, tele, gone = (stats(v) for v in ["real", "floaty", "teleport", "passthrough"])
+    assert real["vacc_med"] > 0.15                      # measured 0.218; was 0.046
+    assert real["vacc_med"] > 1.5 * floaty["vacc_med"]   # measured 1.8x; was 6.6x of almost nothing
+    assert tele["jump_rel"] > 2 * real["jump_rel"]       # measured 6.4 vs 2.5
+    # The ball sinks through the floor and vanishes: the pipeline sees the object disappear,
+    # which must look like a huge velocity change (measured 320 vs 2.5), not like a smooth fall.
+    assert gone["jump_rel"] > 10 * real["jump_rel"]

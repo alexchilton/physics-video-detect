@@ -43,7 +43,21 @@ NATIVE = View("native", fps=16, frames=None)
 PHYSICS_FEATURES = ["spec_slope", "spec_hi_frac", "vort_kurt", "vort_tail3", "div_kurt", "div_tail3",
                     "div_vort_ratio", "adv_l1", "adv_dssim", "adv_ratio", "accel_rel", "flicker_peak",
                     "hf_frac", "up_cos", "up_frac", "vacc_med", "jump_rel", "acc_cv", "flow_mag_s"]
-NUISANCE_FEATURES = ["sharpness", "native_short", "brightness", "contrast", "img_hi_frac"]
+IMAGE_NUISANCE = ["sharpness", "native_short", "brightness", "contrast", "img_hi_frac"]
+# File-format facts a detector can read without looking at motion (review 2026-11-21: native fps alone
+# gave AUC 0.000, duration 0.020). eff_fps is the frame rate the COMMON view actually runs at.
+FORMAT_NUISANCE = ["eff_fps", "native_fps", "native_duration", "aspect"]
+NUISANCE_FEATURES = IMAGE_NUISANCE + FORMAT_NUISANCE
+
+
+def format_features(df: pd.DataFrame, view: "View | None" = None) -> pd.DataFrame:
+    """Per-clip format columns computed from the manifest alone."""
+    view = view or COMMON
+    out = df.copy()
+    step = np.maximum(1, np.round(out.fps / view.fps)).astype(int)
+    out["eff_fps"] = out.fps / step
+    out["aspect"] = out.native_w / out.native_h
+    return out
 
 
 def nuisance(frames: np.ndarray, native_short: int) -> dict:
@@ -105,4 +119,4 @@ def feature_table(df: pd.DataFrame, view: View = COMMON, method: str = "raft", u
         done = pd.concat([done, pd.DataFrame(rows)], ignore_index=True)
         out.parent.mkdir(parents=True, exist_ok=True)
         done.to_csv(out, index=False)
-    return df.merge(done, on="clip_id", how="left")
+    return format_features(df.merge(done, on="clip_id", how="left"), view)
