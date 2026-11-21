@@ -154,6 +154,7 @@ Moura, Daniel C., and Zvitia, Orly. "Nexar Collison Dataset." Hugging Face, 2025
 | [`voice/`](voice/README.md) | synthetic and replayed speech: ASVspoof 2019 LA and PA | leading silence alone matches the LFCC baseline on LA (EER 16.1% vs 17.1%); a synthetic-speech detector is at chance on replay (AUC 0.46) |
 | [`images/`](images/README.md) | AI-generated images: GenImage's format and size leaks, a CLIP probe | "PNG or not" scores AUC 1.000; the CLIP probe keeps 0.926 after equalising format and size |
 | [`av/`](av/README.md) | audio-visual fakes: LAV-DF, a few words replaced in audio, mouth or both; lip-sync from scratch | clip length alone gives AUC 0.63; re-rendered mouths are *too well* synced to new audio (0.60 vs 0.14), so a "low sync = fake" rule misses them |
+| [`provenance/`](provenance/README.md) | content credentials (C2PA): sign, tamper, re-save, strip | one flipped bit gives "Invalid", but a re-save, a screenshot or a 10-line strip gives "no credential": a missing credential proves nothing |
 | [`industry/`](industry/README.md) | detectors as decisions: base rates, false alarms a bank can live with, costs against a call-back | the voice detector with AUC 0.91 catches 29% of fakes at a 0.01% false-alarm rate; 0.01% needs about 30,000 clean real examples to claim |
 
 The ranked list of further topics (voice, video, image, watermarking, provenance, the industry) is in `docs/tutorial_ideas_fable_2026-11-21.md`.

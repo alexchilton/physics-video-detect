@@ -12,6 +12,7 @@ Read this first when resuming; then `git log --oneline | head -20`.
 | `voice/` | 01-02 | leading silence alone EER 16.1% vs LFCC 17.1% (LA); PA: shortcut gone, LA->PA transfer AUC 0.46; FLAC decode fix |
 | `images/` | 01 | "PNG or not" AUC 1.000 on GenImage; size leak 0.737 on "Unbiased"; CLIP probe 0.926 equalised |
 | `av/` | 01 | LAV-DF: duration shortcut AUC 0.632; lip sync r=0.17 on reals; 'both' fakes too well synced (0.60 vs 0.14), video-only drops (-0.13) |
+| `provenance/` | 01 | C2PA by hand: bit flip / comment / transplant = Invalid; re-save, screenshot, strip = no credential; signed crop keeps history |
 | `industry/` | 01 | base rates; voice LFCC catches 29% at 0.01% FPR; ~30,000 clean reals needed to claim 0.01%; cost model vs call-back |
 
 Each folder's README has the measured results. The main README has a table of all folders.
@@ -54,11 +55,11 @@ Next, data on disk, no download:
 1. DONE: D1 laundering (dfdc 06): AUC survives ordinary re-uploads, the 0.5 threshold does not (messenger: 90% -> 75-78% caught; CRF 40: 50-65%); blur raises real false alarms to 32.5%.
 2. DONE: LAV-DF tutorial + D3 lip-sync from scratch (av/ 01). Open: proper lip landmarks (mediapipe, not installed: ask), SyncNet.
 4. V5 audio laundering (phone codecs, MP3, Opus) on the voice detectors; reuse `pvd/watermark.py` attacks.
-5. W2 C2PA content credentials by hand (CPU, seconds).
+5. DONE: W2 C2PA (provenance 01). c2pa-python 0.39 + cryptography installed as extra `provenance`; test files in data/c2pa_testfiles.
 6. E3 adversarial noise against the DFDC winner and the CLIP probe.
 7. I5 generator attribution (reuse the CLIP features).
 Need a download (no form): I2/I3 Synthbuster and spectral fingerprints, V2 In-the-Wild + three front ends, V3/V4 TTS zoo and WaveFake, I4, I6, W3, I7.
-Blocked: D5 (Deepfake-Eval-2024 gate), D6 (needs CUDA), E2 (needs Alex as the test subject).
+Blocked: D5 (Deepfake-Eval-2024 gate), D6 (needs CUDA: Alex 2026-11-21, low priority, negotiate the box with "Claude 1" later, not soon), E2 (needs Alex as the test subject).
 
 ## 6 · Rules and gotchas learned today (each cost time once)
 
