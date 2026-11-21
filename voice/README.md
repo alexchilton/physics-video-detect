@@ -75,7 +75,7 @@ Attack code = (attacker-to-talker distance A 10-50 cm / B 50-100 cm / C > 100 cm
 | PA (replay) | EER 41.1%, AUC 0.627 | EER 14.2%, AUC 0.932 |
 | LA + PA together | EER 35.3%, AUC 0.707 | EER 20.5%, AUC 0.872 |
 
-* **A synthetic-speech detector is blind to replay, and slightly inverted** (AUC 0.462): what makes TTS look fake makes a replayed recording look real.
-* **Training on both hurts both** with this simple model: LA drops from 0.911 to 0.707, PA from 0.932 to 0.872. One linear boundary cannot hold two different ideas of "spoof"; ASVspoof treated them as separate tasks for this reason.
+* **A synthetic-speech detector is blind to replay:** AUC 0.462 [0.42, 0.51], at or slightly below chance. The reverse direction keeps a little (0.627).
+* **Training on both hurts both** with this simple model: LA drops from 0.911 to 0.707, PA from 0.932 to 0.872. HYPOTHESIS: one linear boundary cannot hold two different ideas of "spoof"; a stronger model may not pay this price, untested here. ASVspoof 2019 scored LA and PA as separate tasks.
 
 Caveats: PA 2019 rooms and replays are simulated; logistic regression on LFCC statistics is a weak front end; per-attack EERs have no CI.
