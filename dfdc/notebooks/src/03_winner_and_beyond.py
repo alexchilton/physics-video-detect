@@ -164,10 +164,11 @@ ax.set_yticks(range(len(order)), order); ax.axvline(0.5, ls=":", color="k")
 ax.set(xlabel="1st-place model's video P(fake)", title="a face-swap detector on real and fully generated people"); plt.tight_layout(); plt.show()
 
 # %% [markdown]
-# Example faces, with the model's score: the highest-scored real clip and generated clips from each set.
+# Example faces, with the model's score: two generated clips from each set.
+# Real Vript clips show private people from YouTube, so their faces are not displayed; their scores are in the tables above.
 
 # %%
-show = pd.concat([sc[sc.label == 0].nlargest(1, "p"), sc[sc.label == 1].groupby("set").head(2)])
+show = sc[sc.label == 1].groupby("set").head(2)
 fig, axs = plt.subplots(1, len(show), figsize=(2.6 * len(show), 3))
 for a, r in zip(np.atleast_1d(axs), show.itertuples()):
     a.imshow(keep[r.clip_id]["crops"][len(keep[r.clip_id]["crops"]) // 2]); a.axis("off")

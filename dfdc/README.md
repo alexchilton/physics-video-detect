@@ -58,7 +58,21 @@ All AUCs are video-level, with 95% cluster-bootstrap CIs; 77 real videos, so the
 * **Aggregation moves log loss, not AUC.** Six rules on the same frame scores: AUC 0.942 to 0.948, log loss 0.214 to 0.281. "Max" is worst (0.281): it trusts the single most confident frame.
 * **Grad-CAM passes both checks, moderately.** On 116 fake frames with a known swap map, a median 43% of the CAM heat lands on the 20% most-changed pixels (20% = no attention to the swap). With randomised last-layer weights it drops to 26%, and the two maps barely correlate (median r = 0.11).
 
-Results of notebook 03 are filled in below once it is run.
+### Measured in notebook 03 (the real 1st-place B7, seed 111, 2026-11-21)
+
+| test | result |
+|---|---|
+| winner on the 400 sample videos (probably inside its training data: an upper bound) | AUC 0.998, log loss 0.073 |
+| Grad-CAM heat on the 20% most-changed pixels, 116 fake frames | median **63%** (randomised weights: 16%; blind model: 20%) |
+| generated people, GenVidBench (ModelScope, CogVideo, SVD), 14 clips with a face | AUC 0.593 [0.40, 0.78] |
+| generated people, Kling, 31 clips | AUC 0.577 [0.44, 0.72] |
+| generated people, Sora, 19 clips | AUC **0.465** [0.32, 0.61] |
+| real web clips (Vript) called fake at P > 0.5 | **41%** of 63 |
+
+* **The winner looks at the swap.** 63% of its Grad-CAM heat lands on the most-changed 20% of pixels, against 43% for our small B0 in notebook 02, and the randomised copy drops to 16%.
+* **It does not catch generated people.** Every generated set's CI contains 0.5. It learned face-swap artefacts; a face generated from nothing has no swap border.
+* **It fails on real web video.** 41% of real Vript clips score above 0.5: the DFDC private-set failure, reproduced on new data.
+* Caveat: the face detector also fires on non-faces in some generated clips (one Sora "face" in the gallery is a torso). Real Vript faces are not shown; they are private people.
 
 1. **Leakage first.** A fake shares actor, room and camera with its original. Split by original, never by frame or by video.
 2. **Crop to what changed.** The manipulation lives in the face box; everything else is the original's pixels.
