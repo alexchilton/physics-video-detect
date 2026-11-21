@@ -9,6 +9,7 @@ How much of a voice-deepfake benchmark is about the voices, and how much is abou
 | [`01_silence_shortcut`](notebooks/01_silence_shortcut.ipynb) | ASVspoof 2019 LA: a detector that never hears a word, built from leading silence, trailing silence and duration; LFCC with and without the silence; which attacks the shortcut covers | CPU, about 15 min (features 3 min) |
 | [`02_replay_vs_synthetic`](notebooks/02_replay_vs_synthetic.ipynb) | ASVspoof 2019 PA (replayed speech in simulated rooms): half the files "do not open" and why, the silence shortcut re-measured, the 3x3 replay-attack grid, transfer between synthetic and replayed spoofs | CPU, about 20 min (features about 10 min) |
 | [`03_audioseal_attack_lab`](notebooks/03_audioseal_attack_lab.ipynb) | watermarking instead of detection: a 16-bit toy, Meta's AudioSeal (per-sample localisation), false alarms with exact intervals, 19 attacks mapped against audio damage, presence vs message | CPU, about 45 min (attack table cached) |
+| [`04_audio_laundering`](notebooks/04_audio_laundering.ipynb) | twelve channels (MP3, AAC, Opus, phone, low-pass, noise, EnCodec) on three detectors trained on clean audio: EER, false alarms and misses at the clean threshold, and an attacker who pads only the fakes with silence | CPU, about 40 min (cached after the first run) |
 
 ## Data
 
@@ -104,3 +105,11 @@ Audio damage = median log-mel distance to the marked clip (phase-blind; a phone 
 * **"No mark" proves nothing.** Unsigned generators, neural-codec round trips and cropping all end with no readable signature.
 
 Caveats: one AudioSeal checkpoint (2024 base); newer watermarks train against neural codecs. Log-mel distance is a proxy, not a listening test. Read speech at 16 kHz only.
+
+## Measured in notebook 04 (audio laundering, 2,000 LA eval files, 2026-11-21)
+
+* **Band-limiting channels destroy the LFCC detector:** after MP3 64 all 2,000 files score exactly 1.0; phone EER 0.546, MP3 24 0.432 (clean 0.158).
+* **Voice-note and neural codecs keep the ranking, break the threshold:** Opus 12 / EnCodec: EER 0.16-0.19, but 97-100% of real callers flagged at the clean threshold. AAC 32 is nearly harmless.
+* **Silence ignores codecs, dies in noise:** EER 0.15 after every codec, 0.500 with 20 dB white noise (every real file flagged).
+* **Padding only the fakes with 0.5 s of silence:** silence detector misses 100% of fakes; LFCC raw 0.158 -> 0.282; LFCC trimmed unchanged (0.248 -> 0.250).
+

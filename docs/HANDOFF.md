@@ -9,7 +9,7 @@ Read this first when resuming; then `git log --oneline | head -20`.
 |---|---|---|
 | `notebooks/` (main project) | 00-05 | V-JEPA probe catches unseen Sora/Kling (AUC 0.88-0.97); flow physics does not generalise; README "Findings" |
 | `dfdc/` | 01-06 | DFDC winner catches identity swaps (FF++ 0.94-0.97, Celeb-DF 0.96), not re-enactment (0.54-0.57) or generated people (Sora 0.47); 04 has one FF++ person with five fakes |
-| `voice/` | 01-02 | leading silence alone EER 16.1% vs LFCC 17.1% (LA); PA: shortcut gone, LA->PA transfer AUC 0.46; FLAC decode fix |
+| `voice/` | 01-04 | leading silence alone EER 16.1% vs LFCC 17.1% (LA); PA: shortcut gone, LA->PA transfer AUC 0.46; FLAC decode fix |
 | `images/` | 01-02 | "PNG or not" AUC 1.000 on GenImage; size leak 0.737 on "Unbiased"; CLIP probe 0.926 equalised |
 | `av/` | 01 | LAV-DF: duration shortcut AUC 0.632; lip sync r=0.17 on reals; 'both' fakes too well synced (0.60 vs 0.14), video-only drops (-0.13) |
 | `provenance/` | 01 | C2PA by hand: bit flip / comment / transplant = Invalid; re-save, screenshot, strip = no credential; signed crop keeps history |
@@ -54,7 +54,7 @@ Done or under way: V1 (voice 01), I1 (images 01), W1 (voice 03), E1 (industry 01
 Next, data on disk, no download:
 1. DONE: D1 laundering (dfdc 06): AUC survives ordinary re-uploads, the 0.5 threshold does not (messenger: 90% -> 75-78% caught; CRF 40: 50-65%); blur raises real false alarms to 32.5%.
 2. DONE: LAV-DF tutorial + D3 lip-sync from scratch (av/ 01). Open: proper lip landmarks (mediapipe, not installed: ask), SyncNet.
-4. V5 audio laundering (phone codecs, MP3, Opus) on the voice detectors; reuse `pvd/watermark.py` attacks.
+4. DONE: V5 audio laundering (voice 04): MP3 64 saturates LFCC (all scores 1.0), phone EER 0.546; Opus/EnCodec keep ranking but flag 97-100% of reals; padding fakes kills silence detector.
 5. DONE: W2 C2PA (provenance 01). c2pa-python 0.39 + cryptography installed as extra `provenance`; test files in data/c2pa_testfiles.
 6. E3 adversarial noise against the DFDC winner and the CLIP probe.
 7. DONE: I5 attribution (images 02): 76.3% closed set; unseen generator flagged unknown 7-19%.
