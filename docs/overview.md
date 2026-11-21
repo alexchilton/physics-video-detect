@@ -1,4 +1,4 @@
-# Deepfake detection: what we measured, in one page
+# Deepfake detection: what we measured
 
 Written for someone who knows machine learning but not the deepfake literature.
 Every number below comes from a notebook in this repository; the folder READMEs have the details, the confidence intervals and the caveats.
@@ -80,6 +80,60 @@ What did work is a learned video representation: a linear probe on frozen V-JEPA
 Surprise: generated clips were *less* surprising to the world model than real ones, not more.
 Notebooks: `notebooks/` 00-05; README "Findings".
 
+## 7 · A forwarded video keeps its ranking but loses its threshold
+
+![laundering](overview/laundering.png)
+
+We sent FaceForensics++ fakes and their originals through nine everyday re-encodings (messenger-style, two re-uploads, 240p, a screen recording, heavy compression, a blur) and scored them with the DFDC winner again.
+The AUC hardly moves for ordinary re-uploads (Deepfakes 0.95 clean, 0.90-0.94 after).
+The fixed threshold of 0.5 is what breaks: a messenger forward drops the share of fakes caught from 90% to 75-78%, heavy compression (CRF 40) to 50-65%, and a blur makes 32.5% of the *real* videos look fake.
+**In plain words:** a detector tuned on clean files needs its threshold re-set for every channel the video came through.
+Notebook: `dfdc/` 06.
+
+## 8 · A phone line breaks a fake-voice detector
+
+![audio laundering](overview/audio_laundering.png)
+
+The same idea for speech: twelve channels (MP3, Opus, a phone line, background noise, a neural codec, silence padding) in front of three ASVspoof detectors.
+MP3 at 64 kb/s saturates the LFCC detector: every file, real or fake, scores 1.0 (EER 0.500). A phone line gives EER 0.546, worse than a coin.
+Opus voice notes and the EnCodec codec keep the ranking (EER 0.16-0.19) but flag 97-100% of real callers at the clean threshold.
+Padding the fakes with half a second of silence blinds the silence detector of section 3 completely (100% missed).
+Notebook: `voice/` 04.
+
+## 9 · Re-dubbed videos: the lips are *too* well synced
+
+LAV-DF replaces a few words in a real video: in the audio, in the mouth, or both.
+Clip length alone separates real from fake with AUC 0.63 (the edited clips are longer), and bitrate adds a little more.
+We measured lip sync from scratch (mouth opening against loudness): real speech correlates r = 0.17 at a 40 ms lag, shuffled pairs 0.02.
+Inside re-rendered segments the sync is *higher* than in real speech (0.60 vs 0.14), so a rule "badly synced = fake" misses exactly the best fakes; where only the video was changed, the sync drops (-0.13).
+Notebook: `av/` 01.
+
+## 10 · Signing works, until someone re-saves the file
+
+Content credentials (C2PA) sign a picture when it is made.
+We built the signing chain by hand and put one picture through nine everyday operations.
+A single flipped bit, an added comment or a credential copied onto another picture all give "Invalid": the signature is exact.
+But a re-save, a crop in an ordinary editor, a screenshot or ten lines of Python that strip the metadata all give "no credential", which looks the same as any unsigned photo, including one labelled "AI-generated" before stripping.
+**A credential found is strong evidence; a missing one proves nothing** (the same lesson as the audio watermark in section 4).
+Notebook: `provenance/` 01.
+
+## 11 · Which generator made it? Often yes, but not for a new one
+
+A linear probe on CLIP features names the generator of an AI image (7 generators plus "real") in 76.3% of cases, balanced; the two Stable Diffusion variants are confused with each other 19% of the time.
+Leave one generator out of training and its images are flagged as "unknown" in only 7-19% of cases; Midjourney images are called *real* 43% of the time.
+Notebook: `images/` 02.
+
+## 12 · One grey level fools a detector
+
+![mouse to Obama](overview/mouse_to_obama.png)
+
+A detector is a function with a gradient, and its weights are often public.
+Moving every pixel by at most one grey level of 255 (invisible, PSNR 51 dB) in the direction the gradient gives made the DFDC winner call 100% of the fake face crops it had caught "real", and 95% of the real ones "fake". Random noise of the same size changed nothing.
+We reproduced Carlini & Farid (2020) on the detector they attacked: flipping the lowest bit of 1.25% of the pixel values (the median) hides a fake; every value allowed, the AUC falls from 0.96 to 0.03.
+Two limits: a JPEG re-save undoes much of a one-grey-level attack, and the attack needs the model. A surrogate we trained ourselves transferred nothing; the detector's own second public checkpoint transferred almost everything (AUC 0.34 at one grey level).
+The picture above is the same mechanism aimed at a label: a cartoon mouse drawn from circles that CLIP calls "Barack Obama" with 95.5% after a one-grey-level change. A second CLIP model still says "Mickey Mouse", and one JPEG save undoes it. No photo of anyone is used: "Barack Obama" is only a sentence CLIP compares the picture with.
+Notebooks: `attacks/` 01-03.
+
 ---
 
 ## If someone sends you a suspicious video or call
@@ -87,7 +141,8 @@ Notebooks: `notebooks/` 00-05; README "Findings".
 1. **Ask how it reached you**, not just what it shows. Every platform re-compresses, and compression removes the fine traces detectors use.
 2. **A detector score is a hint, not a verdict.** Know which kind of fake it was trained on; a face-swap detector says nothing about a fully generated video.
 3. **Check out of band.** Call the person back on a number you already have. It works however good the fake is.
-4. **A watermark found is strong evidence; no watermark proves nothing.**
+4. **A watermark or credential found is strong evidence; none found proves nothing.**
+5. **A model's label is evidence about the model, not about the picture.** If its weights are public, anyone can choose the label it gives.
 
 ## What is still open
 
