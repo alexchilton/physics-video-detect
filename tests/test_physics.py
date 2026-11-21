@@ -160,3 +160,33 @@ def test_pipeline_recovers_gravity_and_flags_teleport_and_vanishing():
     # The ball sinks through the floor and vanishes: the pipeline sees the object disappear,
     # which must look like a huge velocity change (measured 320 vs 2.5), not like a smooth fall.
     assert gone["jump_rel"] > 10 * real["jump_rel"]
+
+
+def test_silence_meter_recovers_known_padding():
+    # The voice tutorial's whole argument rests on this number. Guards a hop/frame off-by-one or a
+    # threshold measured against the wrong reference (absolute instead of the file's loudest frame).
+    from pvd import audio as A
+    rng = np.random.default_rng(0)
+    tone = 0.3 * np.sin(2 * np.pi * 220 * np.arange(16000) / 16000) * (1 + 0.3 * rng.standard_normal(16000))
+    for lead, trail in [(0.5, 0.25), (0.0, 0.0), (1.2, 0.6)]:
+        x = np.r_[np.zeros(int(lead * 16000)), tone, np.zeros(int(trail * 16000))].astype(np.float32)
+        s = A.silence(x)
+        assert abs(s["lead_s"] - lead) <= 0.02 and abs(s["trail_s"] - trail) <= 0.02, s
+        assert abs(len(A.trim(x)) / 16000 - 1.0) <= 0.03
+
+
+def test_blockiness_rises_with_jpeg_compression():
+    # Guards the 8x8 border offset in images.blockiness (7::8). With the offset wrong, the borders
+    # measured are random columns and the score stays at ~1 for every quality.
+    import io
+    from PIL import Image
+    from pvd import images as I
+    rng = np.random.default_rng(0)
+    import cv2
+    g = (255 * cv2.GaussianBlur(rng.random((256, 256)).astype(np.float32), (0, 0), 2.5)).astype(np.uint8)
+    g = cv2.normalize(g, None, 0, 255, cv2.NORM_MINMAX)
+
+    def jpeg(q):
+        b = io.BytesIO(); Image.fromarray(g).save(b, "JPEG", quality=q); return np.asarray(Image.open(b))
+    raw, q90, q60 = I.blockiness(g), I.blockiness(jpeg(90)), I.blockiness(jpeg(60))
+    assert abs(raw - 1) < 0.05 and q60 > q90 > raw + 0.05, (raw, q90, q60)
