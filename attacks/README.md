@@ -10,6 +10,7 @@ These notebooks measure how small that change can be for the detectors in this r
 |---|---|---|
 | [`01_adversarial_noise`](notebooks/01_adversarial_noise.ipynb) | PGD (L∞) against the DFDC winner (EfficientNet-B7, FF++ face crops) and the CLIP probe (GenImage); controls: random noise of the same size, PNG, JPEG q90 | MPS, about 50 min (full) |
 | [`02_carlini_farid`](notebooks/02_carlini_farid.ipynb) | reproduction of Carlini & Farid (CVPRW 2020) against Wang et al.'s ResNet-50 on BigGAN: lowest-bit flips (L0 and all-pixel), a universal 24 × 24 patch, black box via a home-made surrogate and via Wang's second checkpoint; a resize confound | MPS, about 25 min (full) |
+| [`03_mouse_to_obama`](notebooks/03_mouse_to_obama.ipynb) | a targeted attack as a demo: a hand-drawn cartoon mouse that CLIP zero-shot calls "Barack Obama"; random noise, JPEG, another target, a second CLIP model | MPS, about 3 min |
 
 ## Measured in notebook 01 (full run, 2026-11-21)
 
@@ -26,6 +27,13 @@ These notebooks measure how small that change can be for the detectors in this r
 * **A resize confound:** straight to 224 px, BigGAN fakes are upscaled (blurry) and reals downscaled (sharp). Our surrogate learned the blur (0.977); Wang's detector did not depend on it (0.963 vs 0.948). The notebook resizes both through 128 px.
 * **JPEG q90 after the attack:** AUC back to 0.291 (q75: 0.604).
 * **The 2020 GAN detector misses diffusion images:** GLIDE 0.577, ADM 0.653, SD 1.5 0.545.
+
+## Measured in notebook 03 (2026-11-21; one drawing, a demonstration, not a rate)
+
+* **One grey level makes a cartoon mouse "Barack Obama" for CLIP ViT-L/14:** P(Obama) 0.0% to 95.5% at ε = 1 (PSNR 52 dB); "a banana" needs ε = 4 for 99.9%.
+* **Random noise of the same size does nothing; one JPEG q90 re-save undoes the attack even at ε = 8.**
+* **CLIP ViT-B/32, which the attack never saw, says "Mickey Mouse" at every ε (P(Obama) 0.0%).**
+* No photo of any person is used or shown: "Barack Obama" is only a sentence CLIP compares the drawing with. The mouse is drawn from circles in the notebook.
 
 ## Data and terms
 
