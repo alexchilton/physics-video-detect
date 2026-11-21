@@ -130,7 +130,7 @@ Notebook: `images/` 02.
 A detector is a function with a gradient, and its weights are often public.
 Moving every pixel by at most one grey level of 255 (invisible, PSNR 51 dB) in the direction the gradient gives made the DFDC winner call 100% of the fake face crops it had caught "real", and 95% of the real ones "fake". Random noise of the same size changed nothing.
 We reproduced Carlini & Farid (2020) on the detector they attacked: flipping the lowest bit of 1.25% of the pixel values (the median) hides a fake; every value allowed, the AUC falls from 0.96 to 0.03.
-Two limits: a JPEG re-save undoes much of a one-grey-level attack, and the attack needs the model. A surrogate we trained ourselves transferred nothing; the detector's own second public checkpoint transferred almost everything (AUC 0.34 at one grey level).
+Two limits: a re-save undoes much of a one-grey-level attack, and the attack needs the model. The first limit is weak: an attack trained through random JPEG re-saves, with a budget of 8 grey levels, still fooled the winner on 100% of frames after a YouTube-quality H.264 encode it never saw (6 videos). A surrogate we trained ourselves transferred nothing; the detector's own second public checkpoint transferred almost everything (AUC 0.34 at one grey level).
 The picture above is the same mechanism aimed at a label: a cartoon mouse drawn from circles that CLIP calls "Barack Obama" with 95.5% after a one-grey-level change. A second CLIP model still says "Mickey Mouse", and one JPEG save undoes it. No photo of anyone is used: "Barack Obama" is only a sentence CLIP compares the picture with.
 Notebooks: `attacks/` 01-03.
 

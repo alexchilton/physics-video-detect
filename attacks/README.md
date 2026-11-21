@@ -11,6 +11,7 @@ These notebooks measure how small that change can be for the detectors in this r
 | [`01_adversarial_noise`](notebooks/01_adversarial_noise.ipynb) | PGD (L∞) against the DFDC winner (EfficientNet-B7, FF++ face crops) and the CLIP probe (GenImage); controls: random noise of the same size, PNG, JPEG q90 | MPS, about 50 min (full) |
 | [`02_carlini_farid`](notebooks/02_carlini_farid.ipynb) | reproduction of Carlini & Farid (CVPRW 2020) against Wang et al.'s ResNet-50 on BigGAN: lowest-bit flips (L0 and all-pixel), a universal 24 × 24 patch, black box via a home-made surrogate and via Wang's second checkpoint; a resize confound | MPS, about 25 min (full) |
 | [`03_mouse_to_obama`](notebooks/03_mouse_to_obama.ipynb) | a targeted attack as a demo: a hand-drawn cartoon mouse that CLIP zero-shot calls "Barack Obama"; random noise, JPEG, another target, a second CLIP model | MPS, about 3 min |
+| [`04_survive_upload`](notebooks/04_survive_upload.ipynb) | does the change survive an upload? Plain PGD vs EOT through random JPEG (Athalye 2018, BPDA gradient; Hussain 2021), tested on JPEG and on H.264 CRF 23/28, which the attack never saw | MPS, about 25 min (full) |
 
 ## Measured in notebook 01 (full run, 2026-11-21)
 
@@ -34,6 +35,13 @@ These notebooks measure how small that change can be for the detectors in this r
 * **Random noise of the same size does nothing; one JPEG q90 re-save undoes the attack even at ε = 8.**
 * **CLIP ViT-B/32, which the attack never saw, says "Mickey Mouse" at every ε (P(Obama) 0.0%).**
 * No photo of any person is used or shown: "Barack Obama" is only a sentence CLIP compares the drawing with. The mouse is drawn from circles in the notebook.
+
+## Measured in notebook 04 (full run, 2026-11-21; 6 FF++ Deepfakes videos, 16 consecutive frames each)
+
+* **H.264 erases a small attack:** at ε = 2, plain PGD fools the winner on 97% of frames as a lossless file, on 8% after H.264 CRF 23.
+* **Attacking through random JPEG re-saves (EOT) partly carries over to H.264:** 47% at ε = 2, 79% at ε = 4 after CRF 23.
+* **At ε = 8 the EOT attack survives a normal upload:** 100% of frames scored real after CRF 23, 91% after CRF 28 (PSNR about 34 dB, ESTIMATE).
+* **Random noise of the same size fools nothing**; the codec alone leaves clean fakes at P(fake) 0.99.
 
 ## Data and terms
 
