@@ -1,4 +1,4 @@
-# Handoff · 2026-11-21 evening (updated 23:55)
+# Handoff · 2026-11-21 evening (updated 00:05, 2026-11-22)
 
 State of the deepfake tutorial work, written before a planned stop (2026-11-22, 10:00: Microsoft exam, all Claude sessions closed).
 Read this first when resuming; then `git log --oneline | head -20`.
@@ -41,7 +41,7 @@ Each folder's README has the measured results. The main README has a table of al
 | `raw/`, `clips/`, `cache/` | main project | earlier sessions | see README |
 
 Deletable after a backup (Alex's decision, NOT done): the archives whose contents are extracted: `asvspoof/LA.zip`, `asvspoof/PA.zip`, `celebdf/*.zip`, `dfdc/deepfake-detection-challenge.zip`. Together about 42 GB. `lavdf/LAV-DF.tar` holds train/dev that are NOT extracted; keep it.
-Drive (2026-11-21 evening): LA.zip, Celeb-DF v1/v2 zips, DFDC zip, benchmark zip uploaded, hash-checked and DELETED locally (Alex's yes). Group C: GenImage tiny + unbiased zips and raw/genvidbench/GenVidBench uploaded, rclone check 0 differences (1/1, 1/1, 8/8), DELETED 20:50 (106 GiB free after). raw/vript/vript uploaded, rclone check 4645/4645 matching, 0 differences, DELETED locally 23:30 (the 140 normalised clips in data/clips/vript stay; a manifest rebuild needs the raw files back from Drive). FF++ manipulated_sequences also on Drive (9000/9000 matching) but KEPT locally: still used by dfdc/ and attacks/. PA.zip: same rule after logs/gdrive_upload.log finishes. Earlier plan: upload archives to a private Google Drive folder (`rclone copy ... gdrive:datasets/deepfake/`, remote `gdrive:` works, 4.7 TiB free) when training is finished. The folder must stay unshared (licences forbid redistribution).
+Drive (2026-11-21 evening): LA.zip, Celeb-DF v1/v2 zips, DFDC zip, benchmark zip uploaded, hash-checked and DELETED locally (Alex's yes). Group C: GenImage tiny + unbiased zips and raw/genvidbench/GenVidBench uploaded, rclone check 0 differences (1/1, 1/1, 8/8), DELETED 20:50 (106 GiB free after). raw/vript/vript uploaded, rclone check 4645/4645 matching, 0 differences, DELETED locally 23:30 (the 140 normalised clips in data/clips/vript stay; a manifest rebuild needs the raw files back from Drive). FF++ manipulated_sequences also on Drive (9000/9000 matching) but KEPT locally: still used by dfdc/ and attacks/. PA.zip uploaded (1/1 matching, 0 differences) and DELETED locally 00:15; the extracted data/asvspoof/PA stays. LAV-DF.tar uploaded (1/1, 0 differences) and KEPT locally (Alex). All uploads finished 00:14. Earlier plan: upload archives to a private Google Drive folder (`rclone copy ... gdrive:datasets/deepfake/`, remote `gdrive:` works, 4.7 TiB free) when training is finished. The folder must stay unshared (licences forbid redistribution).
 
 ## 4 · Decisions waiting for Alex
 
@@ -63,7 +63,8 @@ Next, data on disk, no download:
 10. DONE: attacks 04, survive the upload (EOT through JPEG, tested on H.264): eps 2 plain 8% after CRF 23, EOT 47%; eps 8 EOT 100% / 91% (CRF 23 / 28).
 11. DONE: attacks 05 Goodfellow FGSM + linear explanation (FGSM eps 1: 0.92 -> 0.24-0.54; linear CIFAR: eps to flip 20.6 -> 3.0 grey levels from 192 to 49,152 inputs). CIFAR-10 binary downloaded to data/cifar10 (Alex OK).
 11b. Wild clip: a Facebook haggis reel in data/wild/ (not in git): V-JEPA probe B flags 20-25 s (96th percentile of reals); the whisky label changes text frame to frame. Offered as a short demo notebook, not built.
-12. Paper-reproduction series (Alex 2026-11-21 "sure"): order Carlini & Farid (02), Hussain 2021 + Athalye EOT (survive JPEG/H.264), Goodfellow FGSM, Liu 2017 ensemble transfer, Athalye BPDA on flow physics, Su one-pixel. Downloads for these: timm ImageNet models, CIFAR-10, RAFT.
+12. IN PROGRESS (Alex 00:00: "yes to 7,8,9 and anything else possible"): attacks 06 ensemble transfer (Liu 2017, running), 07 PGD through V-JEPA + physics transfer, 08 BPDA on flow physics (Athalye 2018), 09 one-pixel (Su 2019, CIFAR + B7). Sources written in attacks/notebooks/src; 07-09 not yet run. After them: haggis demo notebook, B7 second seed checkpoint, then public no-form downloads one at a time (In-the-Wild, WaveFake, Synthbuster, LTX-Video), size stated first.
+13. Paper-reproduction series (Alex 2026-11-21 "sure"): order Carlini & Farid (02), Hussain 2021 + Athalye EOT (survive JPEG/H.264), Goodfellow FGSM, Liu 2017 ensemble transfer, Athalye BPDA on flow physics, Su one-pixel. Downloads for these: timm ImageNet models, CIFAR-10, RAFT.
 7. DONE: I5 attribution (images 02): 76.3% closed set; unseen generator flagged unknown 7-19%.
 Need a download (no form): I2/I3 Synthbuster and spectral fingerprints, V2 In-the-Wild + three front ends, V3/V4 TTS zoo and WaveFake, I4, I6, W3, I7.
 Blocked: D5 (Deepfake-Eval-2024 gate), D6 (needs CUDA: Alex 2026-11-21, low priority, negotiate the box with "Claude 1" later, not soon), E2 (needs Alex as the test subject).
