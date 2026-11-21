@@ -7,6 +7,7 @@ What does an AI-image detector learn from a famous benchmark: the generator, or 
 | notebook | what it teaches | runs |
 |---|---|---|
 | [`01_fake_or_jpeg`](notebooks/01_fake_or_jpeg.ipynb) | GenImage's format leak (every real image a JPEG, every generated one a PNG), detectors that never look at the picture, JPEG blockiness, a frozen CLIP ViT-L/14 + linear probe (the UnivFD recipe) before and after equalising format and size, leave-one-generator-out | Apple MPS / GPU, about 25 min (CLIP features cached) |
+| [`02_which_generator`](notebooks/02_which_generator.ipynb) | generator attribution with the cached CLIP features: confusion matrix, raw vs equalised files, leave-one-generator-out (does it notice a new generator?), transfer to the Unbiased copies | CPU, about 2 min (needs the 01 cache) |
 
 ## Data
 
@@ -41,3 +42,11 @@ Caveats: Tiny GenImage is a 2.6% sample of GenImage; 500 images per generator an
 
 Grommelt et al. 2024, "Fake or JPEG? Revealing Common Biases in Generated Image Detection Datasets", first reported the format leak in GenImage.
 Ojha et al. 2023 (UnivFD), "Towards Universal Fake Image Detectors that Generalize Across Generative Models", introduced the frozen-CLIP linear probe.
+
+## Measured in notebook 02 (generator attribution, 2026-11-21)
+
+* **Naming the generator:** CLIP probe, 8 classes (7 generators + real), equalised images: balanced accuracy 76.3% (chance 12.5%). BigGAN 93%, ADM 91%; SD 1.5 and Wukong (a fine-tuned SD) 54-56%, confused with each other 19% of the time.
+* **Part of the fingerprint is the file:** 82.0% on raw files.
+* **An unseen generator is not noticed:** held out of training, it is flagged "unknown" in 7-19% of images (5% for known ones) and otherwise given a wrong name; Midjourney is called real 43% of the time.
+* **Known generators survive a re-save:** Tiny -> Unbiased JPEG copies, 82.9% (7 classes, fakes only).
+
