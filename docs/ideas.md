@@ -19,6 +19,26 @@ Status: `done` (in a notebook), `open` (not started), `null` (tested, did not he
 
 - mpwolke, "ucf-crime-mobilenet" (Kaggle, 2026-11-18): frame-level crime-type classifier, ImageNet MobileNetV2 with the last 50 layers unfrozen, on UCF-Crime frames. Derivable: yes, it is the standard frame-detector family. It has no results (training never finished) and splits train/test by FRAME, so frames of one video sit on both sides. Taken from it: the dataset layout and the idea of low-resolution real CCTV clips. Status: null for this copy. The 'limited' upload holds about 1 frame per second (RoadAccidents001: 46 frames, CCTV timestamp 00:16:4x to 00:17:2x), renumbered 1..N; motion features and surprise need continuous video, so it is not used.
 
+## From the DFDC winners (see `dfdc/docs/winners.md`)
+
+- Landmark blackout: hide the eyes, mouth or nose at random during training (1st place). Derivable: yes, from "the model will use the easiest artefact; remove it". Status: done in `dfdc/` 02 (measured there). For the main project: the analogue is masking the moving object so a detector cannot read the object's look instead of its motion; open.
+- Mixup of each fake with its own original, label = mixing weight (3rd place). Derivable: yes, once you have pairs that differ only in the manipulation. Status: shown in `dfdc/` 01. For the main project it needs matched image-to-video fakes (switch frames); open, same blocker as below.
+- Crop fakes with the ORIGINAL's face boxes so detector jitter cannot differ between classes (1st and 5th place). Derivable: yes, from "the same preprocessing for both classes" (our own nuisance rule). Status: done for the swap-region test in `dfdc/` 02-03.
+- Confident-frame averaging and sharpen-and-weight aggregation, tuned to log loss (1st, 3rd, 4th place). Derivable: partly; the need follows from log loss, the exact thresholds were tuned on the public board. Status: compared in `dfdc/` 02.
+- Attention-chosen dropping (WS-DAN, 2nd place). Derivable: no, it needs the fine-grained-classification literature. Status: described only.
+- Temporal models added little; 3D convolution slightly helped, LSTMs failed (2nd, 3rd, 5th place). Derivable: no; a measured result. Relevant to our 04 result (GRU and transformer no better than pooling).
+- A header field (`display_aspect_ratio`) leaked the label (zaharch public notebook). Derivable: yes, from the same reasoning that gave our nuisance baseline. Status: measured on the sample in `dfdc/` 01; our own `native_fps` leak (AUC 0.000) is the same kind of thing.
+- The private set's real-internet half scored near a coin for every team (paper Table 2). Derivable: yes, it is the leave-one-source-out question. Status: our 03 section 2b now measures it for non-face video.
+
+## From the review (`docs/review_fable_2026-11-21.md`)
+
+- With 3 generators a cluster bootstrap over generators is the min-max of 3 numbers. Derivable: yes, from counting clusters. Status: done (per-generator AUCs + clip-level CI; warning in `bootstrap_ci`).
+- Leave-one-real-source-out: probes may recognise the physics lab instead of fakes. Status: done (03 section 2b, 04 section 3a).
+- Format leaks beyond resolution: native fps, duration, effective fps. Status: done (nuisance set widened).
+- Nexar windows did not contain the crash; topic labels did not select events. Status: done (event-centred windows, hand audit in `pvd/audit.py`).
+- The motion mask was 84 % background, so trajectory features measured almost nothing. Status: fixed and tested (`tests/test_physics.py`).
+- Matched image-to-video fakes from Physics-IQ switch frames with open SVD: removes content, camera, resolution and frame-rate confounds at once. Status: open; needs GPU time (proposal pending).
+
 ## Our own
 
 - The HF `VJEPA2Model.forward` leaks the future into the context tokens; encode the context alone. Derived from reading `modeling_vjepa2.py`. Status: done; check on paper-smoke: two-pass L1 0.493, leaky one-pass 0.503.

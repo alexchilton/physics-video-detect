@@ -1,0 +1,13 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; label="How a DFDC fake is made: the face changes, everything else is the original"; labelloc=t; fontsize=14;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#2d3748"];
+  edge [color="#2d3748", fontsize=9, fontname="Helvetica"];
+  tgt [label="ORIGINAL video\n(actor A, paid, consented)", fillcolor="#ebf4ff"];
+  src [label="SOURCE identity\n(actor B, similar look)", fillcolor="#ebf4ff"];
+  model [label="face-swap model\nDFAE autoencoder (most fakes),\nMM/NN, NTH, FSGAN", fillcolor="#fefcbf"];
+  fake [label="FAKE video\nA's body, background, light, motion\n+ B's face", fillcolor="#fed7d7"];
+  diff [label="|fake − original|\n= exactly the swapped face region", fillcolor="#e6fffa"];
+  tgt -> model [label="frames"]; src -> model [label="identity"]; model -> fake; tgt -> diff; fake -> diff;
+  note [shape=note, fillcolor="#fefcbf", label="Consequence 1: a fake and its original share actor, scene and camera.\nSplit them across train/test and a model can memorise the scene.\nConsequence 2: the difference map gives a free ground truth\nfor WHERE the manipulation is: we use it to check Grad-CAM."];
+  diff -> note [style=invis];
+}

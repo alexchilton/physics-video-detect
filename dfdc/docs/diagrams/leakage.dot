@@ -1,0 +1,9 @@
+digraph G {
+  rankdir=TB; fontname="Helvetica"; label="Three ways to split 400 videos, from leakiest to honest"; labelloc=t; fontsize=14;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#2d3748"];
+  edge [color="#2d3748", fontsize=9, fontname="Helvetica"];
+  a [label="1 · random FRAME split\nframes of the same video in train AND test\n→ the model recognises the video", fillcolor="#fed7d7"];
+  b [label="2 · random VIDEO split\na fake in test, its original (same actor, room, light) in train\n→ the model recognises the scene", fillcolor="#fefcbf"];
+  c [label="3 · split by ORIGINAL (grouped)\na fake and its original always on the same side\n→ the model must recognise the manipulation", fillcolor="#c6f6d5"];
+  a -> b [label="fixes frame leak"]; b -> c [label="fixes scene leak"];
+}

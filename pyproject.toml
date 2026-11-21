@@ -1,7 +1,7 @@
 [project]
 name = "pvd"
 version = "0.1.0"
-description = "Physics-based detection of AI-generated smoke/fluid video: optical-flow physics statistics and V-JEPA 2 surprise."
+description = "Physics-based detection of AI-generated video: optical-flow physics statistics, V-JEPA 2 surprise, learned baselines; plus a DFDC tutorial."
 requires-python = ">=3.11,<3.12"
 dependencies = [
   "torch>=2.5",
@@ -27,6 +27,9 @@ dependencies = [
   "ipykernel",
   "pytest",
 ]
+
+[project.optional-dependencies]
+dfdc = ["timm==1.0.31"]          # the DFDC 1st-place EfficientNet-B7 (dfdc/ tutorial)
 
 [build-system]
 requires = ["setuptools>=68"]

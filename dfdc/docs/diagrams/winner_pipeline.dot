@@ -1,0 +1,16 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; label="1st place (Seferbekov): frame-by-frame, then a clever average"; labelloc=t; fontsize=14;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#2d3748"];
+  edge [color="#2d3748", fontsize=9, fontname="Helvetica"];
+  v [label="video\n10 s, 1080p", fillcolor="#ebf4ff"];
+  f [label="32 frames\nevenly spaced", fillcolor="#ebf4ff"];
+  d [label="face detector\nMTCNN (here: YuNet)\nlargest faces", fillcolor="#ebf4ff"];
+  c [label="crop + 30 % margin\nresize 380×380", fillcolor="#ebf4ff"];
+  m [label="EfficientNet-B7\n(Noisy Student)\n7 seeds", fillcolor="#fefcbf"];
+  p [label="P(fake) per\nface crop", fillcolor="#ebf4ff"];
+  a [label="confident strategy\nmean of the confident\nframes, else mean", fillcolor="#e6fffa"];
+  o [label="video P(fake)", fillcolor="#fed7d7"];
+  v -> f -> d -> c -> m -> p -> a -> o;
+  t [shape=note, fillcolor="#fefcbf", label="Training only:\n• folds split so a fake and its original never separate\n• fakes cropped with the ORIGINAL's face boxes\n• black out eyes / nose / mouth (p = 0.7)\n• heavy JPEG, blur, noise, flips, grey\n• label smoothing 0.01, real frames oversampled"];
+  m -> t [style=dashed, arrowhead=none];
+}
