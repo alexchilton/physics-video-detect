@@ -40,7 +40,25 @@ Sources: Kaggle leaderboard (CLI), Meta's results post, the winners' repositorie
 
 ## Lessons learnt
 
-Results of notebooks 02 and 03 are filled in below once they are run.
+### Measured in notebook 02 (400-video sample, B0 at 224 px, 2026-11-21)
+
+All AUCs are video-level, with 95% cluster-bootstrap CIs; 77 real videos, so the CIs are wide.
+
+| what | AUC [95% CI] | log loss |
+|---|---|---|
+| frozen B0 + logistic, **split by frame** (leaky) | 0.991 [0.983, 0.997] | 0.185 |
+| frozen B0 + logistic, split by video | 0.824 [0.767, 0.873] | 0.417 |
+| frozen B0 + logistic, **split by original** (honest) | 0.839 [0.778, 0.892] | 0.392 |
+| fine-tuned B0, plain | 0.951 [0.919, 0.979] | 0.197 |
+| fine-tuned B0, + landmark blackout | 0.944 [0.908, 0.975] | 0.214 |
+
+* **The leak is worth 0.15 AUC.** Splitting by frame lets the same video sit on both sides, and the score jumps from 0.84 to 0.99.
+  At this size, splitting by video and splitting by original give the same answer (their CIs overlap).
+* **Fine-tuning helps; blackout does not, at this size.** Fine-tuning lifts AUC from 0.84 to 0.95. Blackout is 0.007 lower, well inside the CI: 400 videos are not enough to over-fit to one cue, so the trick that fights it has nothing to fight.
+* **Aggregation moves log loss, not AUC.** Six rules on the same frame scores: AUC 0.942 to 0.948, log loss 0.214 to 0.281. "Max" is worst (0.281): it trusts the single most confident frame.
+* **Grad-CAM passes both checks, moderately.** On 116 fake frames with a known swap map, a median 43% of the CAM heat lands on the 20% most-changed pixels (20% = no attention to the swap). With randomised last-layer weights it drops to 26%, and the two maps barely correlate (median r = 0.11).
+
+Results of notebook 03 are filled in below once it is run.
 
 1. **Leakage first.** A fake shares actor, room and camera with its original. Split by original, never by frame or by video.
 2. **Crop to what changed.** The manipulation lives in the face box; everything else is the original's pixels.
