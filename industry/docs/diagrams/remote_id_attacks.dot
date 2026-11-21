@@ -1,0 +1,16 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; label="Where a deepfake enters a remote identity check (video call, voice line, selfie KYC)"; labelloc=t; fontsize=13;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#2d3748"];
+  edge [color="#2d3748", fontsize=9, fontname="Helvetica"];
+  att [label="attacker with a\ndeepfake of the victim", fillcolor="#fed7d7"];
+  pres [label="PRESENTATION attack\nfake shown to a real sensor:\nscreen held to the camera,\nloudspeaker to the phone", fillcolor="#fefcbf"];
+  inj [label="INJECTION attack\nfake fed straight into the stream:\nvirtual camera / audio driver,\nhooked app, emulator", fillcolor="#fefcbf"];
+  sensor [label="device camera / microphone", fillcolor="#ebf4ff"];
+  stream [label="video / audio stream\nto the bank", fillcolor="#ebf4ff"];
+  det [label="deepfake detector\n(this repository's subject)", fillcolor="#e6fffa"];
+  liv [label="liveness + device checks\n(screen moiré, replay,\nvirtual-camera detection)", fillcolor="#e6fffa"];
+  proc [label="procedural control\ncall back on a known number,\nsecond approver, transfer limits", fillcolor="#c6f6d5"];
+  decision [label="approve / block / escalate", fillcolor="#ebf4ff"];
+  att -> pres -> sensor -> stream; att -> inj -> stream [label="skips the sensor"];
+  stream -> det -> decision; stream -> liv -> decision; proc -> decision [label="independent of the media"];
+}
