@@ -22,6 +22,7 @@ It explains what the top five did, rebuilds the winner's recipe at laptop scale 
 | [`03_winner_and_beyond`](notebooks/03_winner_and_beyond.ipynb) | the real 1st-place EfficientNet-B7 on the sample, its Grad-CAM against the swap, and whether it catches fully generated people (Sora, Kling, ModelScope, CogVideo, SVD) | Apple MPS / GPU, ~20 min |
 | [`04_ffpp_celebdf`](notebooks/04_ffpp_celebdf.ipynb) | FaceForensics++: one person and five fakes side by side, where each method changes the pixels, the DFDC winner per method at c23 and c40, Celeb-DF v2, and one honest submission file for the FF++ hidden benchmark | Apple MPS / GPU, about 30 min (FF++ and Celeb-DF downloads need the authors' forms) |
 | [`05_pulse`](notebooks/05_pulse.ipynb) | Does a deepfake have a pulse? rPPG (POS) from the face's colour, a toy, a written-in pulse as positive control, real vs fake on 600 FF++ videos, and an H.264 CRF ladder | CPU, about 50 min (cached after the first run) |
+| [`06_laundering`](notebooks/06_laundering.ipynb) | Laundering: nine re-encodings (CRF 30/40, 360p, 240p, blur, a messenger forward, two forwards, a screen capture) on FF++ swaps, and the DFDC winner's AUC and catch rate after each | Apple MPS / GPU, about 40 min |
 
 Background: [`docs/winners.md`](docs/winners.md) has every number about the competition with its source (paper, Meta's blog, the winners' code and write-ups); unverified points are marked.
 Diagrams: [`docs/diagrams/`](docs/diagrams/) ([face swap](docs/diagrams/face_swap.png), [1st-place pipeline](docs/diagrams/winner_pipeline.png), [leakage](docs/diagrams/leakage.png), [FF++ method families](docs/diagrams/ffpp_methods.png)).
@@ -129,6 +130,13 @@ Face images appear in the notebooks for teaching; nothing here is used to create
 * **Compression hurts the swaps most:** c23 to c40 costs 0.06 to 0.08 AUC on the swaps; the re-enactments were already near chance.
 * **Celeb-DF is not harder for this model** (0.960): it was built to be harder for FF++-trained detectors, and its fakes are identity swaps, which DFDC trained the winner on.
 * **The metric picks the threshold.** Choosing the benchmark threshold by the mean of five per-class accuracies (four fake methods, one real) gives 0.0078 and calls 99.5% of real videos fake. Balanced real/fake accuracy gives 0.24 (86.5% of real videos kept, 53% of fakes caught). The submission file uses the balanced rule; it is written to `outputs/dfdc04/` and **not submitted**: the result would go public under a name, so that is the user's decision.
+
+### Measured in notebook 06 (laundering, 40 FF++ targets, 2026-11-21)
+
+* **AUC mostly survives an ordinary re-upload:** Deepfakes 0.90-0.94 after CRF 30, 360p, 240p, messenger, two forwards or screen capture (clean 0.950); FaceSwap 0.85-0.92 (clean 0.966).
+* **CRF 40 and blur hurt most:** FaceSwap 0.846 and 0.791 (clean 0.966).
+* **The fixed threshold breaks first.** At 0.5, clean swaps are caught 90%; after one messenger forward 78% / 75% (Deepfakes / FaceSwap), after CRF 40 65% / 50%. Set thresholds on real files that went through the same channel.
+* **Blur moves the reals:** 32.5% of real videos called fake (clean 10%).
 
 ### Measured in notebook 05 (rPPG on FaceForensics++ c23, 100 targets, 2026-11-21)
 
