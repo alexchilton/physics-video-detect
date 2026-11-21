@@ -8,6 +8,7 @@ How much of a voice-deepfake benchmark is about the voices, and how much is abou
 |---|---|---|
 | [`01_silence_shortcut`](notebooks/01_silence_shortcut.ipynb) | ASVspoof 2019 LA: a detector that never hears a word, built from leading silence, trailing silence and duration; LFCC with and without the silence; which attacks the shortcut covers | CPU, about 15 min (features 3 min) |
 | [`02_replay_vs_synthetic`](notebooks/02_replay_vs_synthetic.ipynb) | ASVspoof 2019 PA (replayed speech in simulated rooms): half the files "do not open" and why, the silence shortcut re-measured, the 3x3 replay-attack grid, transfer between synthetic and replayed spoofs | CPU, about 20 min (features about 10 min) |
+| [`03_audioseal_attack_lab`](notebooks/03_audioseal_attack_lab.ipynb) | watermarking instead of detection: a 16-bit toy, Meta's AudioSeal (per-sample localisation), false alarms with exact intervals, 19 attacks mapped against audio damage, presence vs message | CPU, about 45 min (attack table cached) |
 
 ## Data
 
@@ -79,3 +80,27 @@ Attack code = (attacker-to-talker distance A 10-50 cm / B 50-100 cm / C > 100 cm
 * **Training on both hurts both** with this simple model: LA drops from 0.911 to 0.707, PA from 0.932 to 0.872. HYPOTHESIS: one linear boundary cannot hold two different ideas of "spoof"; a stronger model may not pay this price, untested here. ASVspoof 2019 scored LA and PA as separate tasks.
 
 Caveats: PA 2019 rooms and replays are simulated; logistic regression on LFCC statistics is a weak front end; per-attack EERs have no CI.
+
+## Results (notebook 03, AudioSeal attack lab, run 2026-11-21)
+
+150 marked and 150 unmarked VCTK utterances per attack; AudioSeal 16-bit base model (MIT), checkpoints loaded with a restricted unpickler.
+Audio damage = median log-mel distance to the marked clip (phase-blind; a phone line is 3.6 dB).
+
+* **No false alarms on clean speech:** 0 of 2,000 bona fide clips (95% CI up to 0.18%) and 0 of 500 synthetic clips from 13 unrelated TTS/VC systems.
+* **Localisation works:** 1.5 s of marked speech pasted into an unmarked recording: mean P(marked) 0.82 inside, 0.01 outside.
+* **Classical channels do nothing to it:** MP3 down to 16 kbps, AAC, Opus 16-32 kbps, the phone line, low-pass 4 kHz: detected 100%, message intact 99-100%.
+
+| attack (damage) | mark present? AUC | default rule (share > 0.5) | calibrated rule (share > 0.026) | 16-bit message intact |
+|---|---|---|---|---|
+| speed x0.9 / x1.1 (2.5 dB) | 1.000 | **missed** (0-1% detected) | 100% detected | 98-100% |
+| crop to 1 s (0 dB) | 0.877 | 41% detected | 71% detected | **3%** |
+| EnCodec 6 kbps, neural codec (3.1 dB) | 0.982 | 87% detected | **65% false alarms** | **0%** |
+| EnCodec 3 kbps (3.6 dB) | 0.952 | 56% detected | **71% false alarms** | **0%** |
+| EnCodec 1.5 kbps (4.2 dB) | 0.733 | 13% detected | 74% false alarms | 0% |
+| noise 20 dB SNR (16 dB) | 1.000 | 0% detected | 99% detected | 5% |
+
+* **The default threshold is the weak point, not the mark.** Speed changes hide the mark from the default rule, yet AUC stays 1.000 and the message survives; a threshold calibrated on clean audio finds every clip.
+* **A neural codec is the cheap attack.** At less damage than a phone line it destroys the message every time (you can no longer tell *which* generator signed), and it makes clean speech look faintly marked, so a threshold calibrated on clean audio raises 65-74% false alarms. A threshold would have to be calibrated on audio that went through the same codec.
+* **"No mark" proves nothing.** Unsigned generators, neural-codec round trips and cropping all end with no readable signature.
+
+Caveats: one AudioSeal checkpoint (2024 base); newer watermarks train against neural codecs. Log-mel distance is a proxy, not a listening test. Read speech at 16 kHz only.

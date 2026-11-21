@@ -255,20 +255,25 @@ print(f"localisation: mean P(marked) {inside:.2f} inside the pasted part, {outsi
 for fam in ["classical codec", "filter", "noise", "time", "neural codec"]:
     g = S[S.family == fam]
     print(f"{fam:16s} detected {g.detected.min():.0%}-{g.detected.max():.0%} (calibrated {g['detected, calibrated'].min():.0%}-{g['detected, calibrated'].max():.0%})   mel distance {g['mel distance dB'].min():.1f}-{g['mel distance dB'].max():.1f} dB")
-danger = S[(S.detected < 0.5) & (S["mel distance dB"] <= phone_mel)]
-print(f"attacks that defeat the DEFAULT rule while damaging the audio no more than a phone line ({phone_mel:.1f} dB): {list(danger.index) or 'none'}")
-danger_cal = S[(S['detected, calibrated'] < 0.5) & (S["mel distance dB"] <= phone_mel)]
-print(f"... and the CALIBRATED rule: {list(danger_cal.index) or 'none'}")
+# An attack "wins" against a rule if marked clips are mostly missed OR unmarked clips are often called marked.
+S["defeats default rule"] = (S.detected < 0.5) | (S["false alarms"] > 0.1)
+S["defeats calibrated rule"] = (S["detected, calibrated"] < 0.5) | (S["false alarms, calibrated"] > 0.1)
+S["destroys the message"] = S["bits 16/16"] < 0.5
+cheap = S["mel distance dB"] <= phone_mel
+display(S.loc[cheap, ["family", "mel distance dB", "AUC", "defeats default rule", "defeats calibrated rule", "destroys the message"]].round(3))
+for col in ["defeats default rule", "defeats calibrated rule", "destroys the message"]:
+    print(f"{col}, at no more audio damage than a phone line ({phone_mel:.1f} dB): {list(S.index[cheap & S[col]]) or 'none'}")
 
 # %% [markdown]
 # ## Lessons
 #
 # 1. **A watermark answers a different question.** It proves who signed; it cannot say anything about audio from a generator that does not sign.
 # 2. **Robustness is a map, not a number.** Report detection against audio damage for each attack family; one "robust to MP3" sentence hides the rest.
-# 3. **The threshold is part of the watermark.** Several attacks that defeat the default rule still leave a perfect AUC: a detector calibrated on clean audio recovers them. Compare the two "detected" columns.
-# 4. **Measure quality with the right ruler.** Waveform SNR calls a neural codec destructive because it rebuilds phase; a spectral distance shows how close it really sounds.
-# 5. **False alarms need a confidence interval.** Zero alarms in 2,000 clips means "below about 0.15%", not "never".
-# 6. **Localisation is the underrated feature.** Per-sample scores find a pasted generated sentence inside a real recording, which a clip-level detector cannot.
+# 3. **The threshold is part of the watermark.** Speed changes and noise defeat the default rule but leave a perfect AUC: a threshold calibrated on clean audio recovers them. A neural codec breaks the calibrated rule the other way, by making clean audio look faintly marked (false alarms), so a threshold must be calibrated on audio that went through the same channel.
+# 4. **Presence and message are different guarantees.** The neural codec leaves the mark detectable (AUC 0.95-0.98 at 3-6 kbps) but destroys the 16-bit message every time: you may learn that some AudioSeal generator was involved, not which one.
+# 5. **Measure quality with the right ruler.** Waveform SNR calls a neural codec destructive because it rebuilds phase; a spectral distance shows how close it really sounds.
+# 6. **False alarms need a confidence interval.** Zero alarms in 2,000 clips means "below about 0.15%", not "never".
+# 7. **Localisation is the underrated feature.** Per-sample scores find a pasted generated sentence inside a real recording, which a clip-level detector cannot.
 #
 # ## Caveats
 #
