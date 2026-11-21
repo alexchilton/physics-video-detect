@@ -29,9 +29,12 @@ def cohens_d(a: np.ndarray, b: np.ndarray) -> float:
 def _resample_idx(groups: np.ndarray | None, n: int, rng) -> np.ndarray:
     if groups is None:
         return rng.integers(0, n, n)
-    ug = np.unique(groups)
+    ug, inv = np.unique(groups, return_inverse=True)
     pick = rng.choice(ug, len(ug), replace=True)
-    return np.concatenate([np.flatnonzero(groups == g) for g in pick])
+    # members of each group in ascending index order, looked up once (was a full scan per pick: O(n * groups))
+    order = np.argsort(inv, kind="stable")
+    members = np.split(order, np.cumsum(np.bincount(inv, minlength=len(ug)))[:-1])
+    return np.concatenate([members[k] for k in np.searchsorted(ug, pick)])
 
 
 def bootstrap_ci(fn, y: np.ndarray, x: np.ndarray, groups: np.ndarray | None = None,
