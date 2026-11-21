@@ -7,7 +7,7 @@ How much of a voice-deepfake benchmark is about the voices, and how much is abou
 | notebook | what it teaches | runs |
 |---|---|---|
 | [`01_silence_shortcut`](notebooks/01_silence_shortcut.ipynb) | ASVspoof 2019 LA: a detector that never hears a word, built from leading silence, trailing silence and duration; LFCC with and without the silence; which attacks the shortcut covers | CPU, about 15 min (features 3 min) |
-| `02` (planned) | ASVspoof 2019 PA (replayed speech, same VCTK speakers): does the silence shortcut exist there too, and does an LA detector transfer to replay? | CPU |
+| [`02_replay_vs_synthetic`](notebooks/02_replay_vs_synthetic.ipynb) | ASVspoof 2019 PA (replayed speech in simulated rooms): half the files "do not open" and why, the silence shortcut re-measured, the 3x3 replay-attack grid, transfer between synthetic and replayed spoofs | CPU, about 20 min (features about 10 min) |
 
 ## Data
 
@@ -42,3 +42,40 @@ Per-attack EERs have no CI. One seed.
 ## Literature
 
 Müller et al. 2021, "Speech is Silver, Silence is Golden: What do ASVspoof-trained Models Really Learn?" first reported the silence shortcut; this notebook reproduces it from scratch.
+
+## Results (notebook 02, run 2026-11-21)
+
+ASVspoof 2019 PA: 218,430 files; every file passes through one of 27 simulated rooms; spoofs are recordings of the talker replayed by a loudspeaker.
+Attack code = (attacker-to-talker distance A 10-50 cm / B 50-100 cm / C > 100 cm, replay device quality A perfect / B high / C low), from `README.PA.txt`.
+
+**Half the files do not open, and not at random.** libsndfile 1.2.2 and `flac` 1.5.0 reject 49% of PA files ("lost sync"). ffmpeg decodes them, and its output matches the MD5 stored in each FLAC header bit for bit, so the data are intact. On a 2,000-file sample, libsndfile could read 61.6% of bona fide files but only 49.4% of spoofs: dropping the failures would have changed the class balance. `pvd.audio.load` falls back to ffmpeg and raises unless the MD5 matches.
+
+| detector, trained on PA train, scored on PA eval | EER | AUC [95% CI] |
+|---|---|---|
+| silence + duration | 36.0% | 0.682 [0.63, 0.73] |
+| LFCC, raw audio | **14.2%** | 0.932 [0.91, 0.95] |
+| LFCC, silence trimmed | 28.2% | 0.785 [0.75, 0.81] |
+
+* **The shortcut moves.** Leading silence, worth AUC 0.88 in LA, is worth nothing in PA (0.505): both classes start in the same simulated room. Trailing silence still carries 0.677, and trimming the silence doubles the LFCC error (14.2% to 28.2%): the reverberation tail at the end of each file holds much of the evidence.
+* **Device quality decides, distance does not.** EER by attack, LFCC raw:
+
+  | attacker distance \ device | A perfect | B high | C low |
+  |---|---|---|---|
+  | A 10-50 cm | 18.5% | 11.1% | 10.5% |
+  | B 50-100 cm | 19.1% | 11.0% | 10.3% |
+  | C > 100 cm | 19.9% | 11.1% | 10.8% |
+
+  A perfect loudspeaker is the hard case at every distance; the attacker's distance changes EER by at most 1.4 points.
+
+**Transfer between the two kinds of spoof** (LFCC raw, logistic regression):
+
+| trained on | scored on LA eval (synthetic) | scored on PA eval (replay) |
+|---|---|---|
+| LA (synthetic) | EER 17.1%, AUC 0.911 | EER 52.3%, AUC **0.462** |
+| PA (replay) | EER 41.1%, AUC 0.627 | EER 14.2%, AUC 0.932 |
+| LA + PA together | EER 35.3%, AUC 0.707 | EER 20.5%, AUC 0.872 |
+
+* **A synthetic-speech detector is blind to replay, and slightly inverted** (AUC 0.462): what makes TTS look fake makes a replayed recording look real.
+* **Training on both hurts both** with this simple model: LA drops from 0.911 to 0.707, PA from 0.932 to 0.872. One linear boundary cannot hold two different ideas of "spoof"; ASVspoof treated them as separate tasks for this reason.
+
+Caveats: PA 2019 rooms and replays are simulated; logistic regression on LFCC statistics is a weak front end; per-attack EERs have no CI.

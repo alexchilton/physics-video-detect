@@ -16,9 +16,6 @@ from . import config as C
 
 ROOT = C.DATA / "asvspoof" / "LA"
 SR = 16000
-PARTS = {"train": ("ASVspoof2019_LA_train", "ASVspoof2019.LA.cm.train.trn.txt"),
-         "dev": ("ASVspoof2019_LA_dev", "ASVspoof2019.LA.cm.dev.trl.txt"),
-         "eval": ("ASVspoof2019_LA_eval", "ASVspoof2019.LA.cm.eval.trl.txt")}
 # From the ASVspoof 2019 evaluation plan: what each attack is.
 ATTACKS = {"A01": "TTS, neural waveform", "A02": "TTS, vocoder", "A03": "TTS, vocoder", "A04": "TTS, waveform concatenation",
            "A05": "VC, vocoder", "A06": "VC, spectral filtering", "A07": "TTS, vocoder + GAN", "A08": "TTS, neural waveform",
@@ -28,26 +25,61 @@ ATTACKS = {"A01": "TTS, neural waveform", "A02": "TTS, vocoder", "A03": "TTS, vo
            "A19": "VC, spectral filtering (= A06)"}
 
 
-def protocol(part: str) -> pd.DataFrame:
-    """One row per file: speaker, file, attack ('-' for bona fide), label (1 = spoof), path, partition."""
-    folder, txt = PARTS[part]
-    p = ROOT / "ASVspoof2019_LA_cm_protocols" / txt
+def _parts(scenario: str) -> dict:
+    return {"train": (f"ASVspoof2019_{scenario}_train", f"ASVspoof2019.{scenario}.cm.train.trn.txt"),
+            "dev": (f"ASVspoof2019_{scenario}_dev", f"ASVspoof2019.{scenario}.cm.dev.trl.txt"),
+            "eval": (f"ASVspoof2019_{scenario}_eval", f"ASVspoof2019.{scenario}.cm.eval.trl.txt")}
+
+
+def protocol(part: str, scenario: str = "LA") -> pd.DataFrame:
+    """One row per file: speaker, file, env, attack ('bonafide' for real), label (1 = spoof), path, partition.
+
+    LA: env is '-', attack is A01-A19. PA (physical access, replayed speech): env is the simulated
+    room (size, reverberation time, talker-to-microphone distance, each a/b/c), attack is two letters
+    (attacker-to-talker recording distance, replay device quality)."""
+    folder, txt = _parts(scenario)[part]
+    root = C.DATA / "asvspoof" / scenario
+    p = root / f"ASVspoof2019_{scenario}_cm_protocols" / txt
     df = pd.read_csv(p, sep=" ", header=None, names=["speaker", "file", "env", "attack", "key"])
     df["label"] = (df.key == "spoof").astype(int)
     df["attack"] = df.attack.where(df.label == 1, "bonafide")
-    df["path"] = [str(ROOT / folder / "flac" / f"{f}.flac") for f in df.file]
+    df["path"] = [str(root / folder / "flac" / f"{f}.flac") for f in df.file]
     df["part"] = part
-    return df[["speaker", "file", "attack", "label", "path", "part"]]
+    df["scenario"] = scenario
+    return df[["speaker", "file", "env", "attack", "label", "path", "part", "scenario"]]
 
 
 def load(path: str | Path) -> np.ndarray:
+    """Mono float32 samples at 16 kHz.
+
+    About half of the ASVspoof 2019 PA files contain FLAC frames that the current libFLAC (`flac -t` 1.5.0,
+    and libsndfile 1.2.2 through it) rejects as "out of bounds" / "lost sync". ffmpeg decodes them, and its output matches
+    the MD5 signature stored in the file's STREAMINFO block bit for bit (checked 2026-11-21 on
+    PA_T_0000001). So: libsndfile first; on a decoder error, ffmpeg, and the MD5 must match or we raise.
+    """
     import soundfile as sf
-    x, sr = sf.read(str(path), dtype="float32")
+    try:
+        x, sr = sf.read(str(path), dtype="float32")
+    except sf.LibsndfileError:
+        return _load_ffmpeg_verified(path)
     assert sr == SR, sr
     return x
 
 
-# ----------------------------------------------------------------- silence
+def _load_ffmpeg_verified(path: str | Path) -> np.ndarray:
+    import hashlib
+    import subprocess
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"],
+                         capture_output=True, check=True).stdout
+    with open(path, "rb") as f:
+        head = f.read(42)
+    assert head[:4] == b"fLaC" and head[4] & 0x7F == 0, f"no STREAMINFO first in {path}"
+    stored = head[26:42]
+    if stored != bytes(16) and hashlib.md5(raw).digest() != stored:
+        raise ValueError(f"ffmpeg decode of {path} does not match the file's MD5 signature")
+    return np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
+
+
 def frame_db(x: np.ndarray, frame: int = 320, hop: int = 160) -> np.ndarray:
     """Energy per 20 ms frame (10 ms hop), in dB relative to the loudest frame of the file."""
     if len(x) < frame:
@@ -137,15 +169,16 @@ def _one(path: str) -> tuple[dict, np.ndarray, np.ndarray]:
     return row, lfcc_stats(x), lfcc_stats(xt)
 
 
-def features(part: str, n_jobs: int = 4) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
+def features(part: str, n_jobs: int = 4, scenario: str = "LA") -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
     """Protocol + silence columns, and LFCC statistics of the raw and the silence-trimmed audio.
-    Cached under data/asvspoof/features/. n_jobs processes (CPU)."""
+    Cached under data/asvspoof/features/ (LA files unprefixed, PA files prefixed 'PA_'). CPU only."""
     out = C.DATA / "asvspoof" / "features"
-    f_tab, f_raw, f_trim = out / f"{part}.csv", out / f"{part}_lfcc_raw.npy", out / f"{part}_lfcc_trim.npy"
+    pre = "" if scenario == "LA" else f"{scenario}_"
+    f_tab, f_raw, f_trim = out / f"{pre}{part}.csv", out / f"{pre}{part}_lfcc_raw.npy", out / f"{pre}{part}_lfcc_trim.npy"
     if f_tab.exists():
-        return pd.read_csv(f_tab), np.load(f_raw), np.load(f_trim)
+        return pd.read_csv(f_tab, keep_default_na=False), np.load(f_raw), np.load(f_trim)
     from concurrent.futures import ProcessPoolExecutor
-    df = protocol(part)
+    df = protocol(part, scenario)
     with ProcessPoolExecutor(n_jobs) as ex:
         res = list(ex.map(_one, df.path, chunksize=256))
     tab = pd.concat([df.reset_index(drop=True), pd.DataFrame([r[0] for r in res])], axis=1)
