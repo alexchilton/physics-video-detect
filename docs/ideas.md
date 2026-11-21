@@ -53,3 +53,9 @@ Status: `done` (in a notebook), `open` (not started), `null` (tested, did not he
 - Matched image-to-video fakes from Physics-IQ switch frames: the experiment that actually decides. Status: open (needs your generated clips).
 - Low-resolution real clips (UCF-Crime CCTV, 320x240: RoadAccidents, Explosion, Arson, Normal_Videos) to break the "real = high resolution" confound across topics. Derived from the 01 result that resolution alone separates real from fake (AUC 0.003). Status: done (83 original 30 fps clips by HTTP range read); resolution AUC 0.003 -> 0.194, nuisance CV 0.877 -> 0.765, physics 0.716 -> 0.726, surprise 0.725 -> 0.745; on crash, surprise CV 0.740 vs nuisance 0.514.
 - Event window from the frame-difference peak, for long unannotated clips. Derived from needing the 5 s that contain the crash. Status: open (only useful with the original 30 fps videos).
+
+## FaceForensics++ (access granted 2026-11-21)
+
+- Per-method difficulty on the FF++ hidden benchmark: Deepfakes is near 1.000 for most entries, NeuralTextures is the floor (0.72 for a plain EfficientNet-B7 entry vs 0.967 for #1). NeuralTextures re-renders only the mouth region and swaps no identity, so a detector tuned to blend boundaries has little to find. Could we have derived it: yes, from the face-swap diagram in dfdc 01 (the difference map lives on the blend border; a mouth-only re-render has no border around the face). Status: planned as the teaching point of the FF++ tutorial (benchmark table read 2026-11-21).
+- Cross-dataset transfer: the DFDC 1st-place B7, unchanged, scored per FF++ method at c23 and c40. Status: planned; FF++ c23 download running.
+- Hidden-label test: predict the 1,000 benchmark images; Alex decides whether to submit. Status: needs the benchmark-image URL from the email.
