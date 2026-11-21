@@ -187,13 +187,16 @@ def frame_strip(frames: np.ndarray, n: int = 6, ax=None, title: str = ""):
 
 # ---------------------------------------------------------------- animated GIFs (play on GitHub)
 def gif(frames: np.ndarray, path: str | Path, fps: float = 8, width: int = 320, max_frames: int = 48):
-    """Write frames as a small looping GIF and return an IPython Image that embeds it.
+    """Write frames as a small looping GIF and return an HTML object that embeds it.
 
-    GitHub's notebook viewer does not play <video> outputs but does show images, and an animated
-    GIF is an image. So every clip shown in a notebook goes through here.
+    GitHub's notebook viewer ignores image/gif outputs (it shows the text fallback), and in a private
+    repo it cannot fetch linked files either. An HTML <img> with the GIF inlined as a data: URI does
+    play there (tested on 2026-11-21, docs/gif_test history). So every clip shown in a notebook goes
+    through here.
     """
+    import base64
     import cv2
-    from IPython.display import Image
+    from IPython.display import HTML
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fr = frames[: max_frames] if len(frames) > max_frames else frames
@@ -206,7 +209,8 @@ def gif(frames: np.ndarray, path: str | Path, fps: float = 8, width: int = 320, 
     from PIL import Image as PImage
     imgs = [PImage.fromarray(f).quantize(colors=128, method=PImage.Quantize.MEDIANCUT) for f in fr]
     imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=int(1000 / fps), loop=0, optimize=True)
-    return Image(filename=str(path))
+    b64 = base64.b64encode(path.read_bytes()).decode()
+    return HTML(f'<img src="data:image/gif;base64,{b64}" alt="{path.stem}">')
 
 
 def gif_from_video(src: str | Path, path: str | Path | None = None, fps: float | None = None, width: int = 320,
