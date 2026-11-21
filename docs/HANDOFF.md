@@ -11,6 +11,7 @@ Read this first when resuming; then `git log --oneline | head -20`.
 | `dfdc/` | 01-05 | DFDC winner catches identity swaps (FF++ 0.94-0.97, Celeb-DF 0.96), not re-enactment (0.54-0.57) or generated people (Sora 0.47); 04 has one FF++ person with five fakes |
 | `voice/` | 01-02 | leading silence alone EER 16.1% vs LFCC 17.1% (LA); PA: shortcut gone, LA->PA transfer AUC 0.46; FLAC decode fix |
 | `images/` | 01 | "PNG or not" AUC 1.000 on GenImage; size leak 0.737 on "Unbiased"; CLIP probe 0.926 equalised |
+| `av/` | 01 | LAV-DF: duration shortcut AUC 0.632; lip sync r=0.17 on reals; 'both' fakes too well synced (0.60 vs 0.14), video-only drops (-0.13) |
 | `industry/` | 01 | base rates; voice LFCC catches 29% at 0.01% FPR; ~30,000 clean reals needed to claim 0.01%; cost model vs call-back |
 
 Each folder's README has the measured results. The main README has a table of all folders.
@@ -38,7 +39,7 @@ Each folder's README has the measured results. The main README has a table of al
 | `raw/`, `clips/`, `cache/` | main project | earlier sessions | see README |
 
 Deletable after a backup (Alex's decision, NOT done): the archives whose contents are extracted: `asvspoof/LA.zip`, `asvspoof/PA.zip`, `celebdf/*.zip`, `dfdc/deepfake-detection-challenge.zip`. Together about 42 GB. `lavdf/LAV-DF.tar` holds train/dev that are NOT extracted; keep it.
-Planned: upload archives to a private Google Drive folder (`rclone copy ... gdrive:datasets/deepfake/`, remote `gdrive:` works, 4.7 TiB free) when training is finished. The folder must stay unshared (licences forbid redistribution).
+Drive (2026-11-21 evening): LA.zip, Celeb-DF v1/v2 zips, DFDC zip, benchmark zip uploaded, hash-checked and DELETED locally (Alex's yes). Group C (GenImage zips, raw/genvidbench/GenVidBench, raw/vript/vript) uploading via scratch/gdrive_upload_c.sh (log logs/gdrive_upload_c.log): delete only after its rclone check shows 0 differences (Alex: "upload to gdrive and delete when we are finished with it"). PA.zip: same rule after logs/gdrive_upload.log finishes. Earlier plan: upload archives to a private Google Drive folder (`rclone copy ... gdrive:datasets/deepfake/`, remote `gdrive:` works, 4.7 TiB free) when training is finished. The folder must stay unshared (licences forbid redistribution).
 
 ## 4 · Decisions waiting for Alex
 
@@ -51,8 +52,7 @@ Planned: upload archives to a private Google Drive folder (`rclone copy ... gdri
 Done or under way: V1 (voice 01), I1 (images 01), W1 (voice 03), E1 (industry 01), D2 (rPPG), D4 in part (dfdc 04).
 Next, data on disk, no download:
 1. D1 laundering video: re-encode / resize / blur clips and re-score every video detector we have.
-2. LAV-DF tutorial (lip-sync / audio-visual fakes): metadata already shows a duration leak (AUC 0.632); per-modality table (6,906 real, 6,452 video-only, 6,373 audio-only, 6,369 both).
-3. D3 lip-sync mismatch from scratch (mouth opening vs loudness), on LAV-DF.
+2. DONE: LAV-DF tutorial + D3 lip-sync from scratch (av/ 01). Open: proper lip landmarks (mediapipe, not installed: ask), SyncNet.
 4. V5 audio laundering (phone codecs, MP3, Opus) on the voice detectors; reuse `pvd/watermark.py` attacks.
 5. W2 C2PA content credentials by hand (CPU, seconds).
 6. E3 adversarial noise against the DFDC winner and the CLIP probe.
