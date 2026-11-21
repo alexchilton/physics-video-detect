@@ -1,4 +1,4 @@
-# Handoff · 2026-11-21 evening (updated 20:55)
+# Handoff · 2026-11-21 evening (updated 21:55)
 
 State of the deepfake tutorial work, written before a planned stop (2026-11-22, 10:00: Microsoft exam, all Claude sessions closed).
 Read this first when resuming; then `git log --oneline | head -20`.
@@ -12,6 +12,7 @@ Read this first when resuming; then `git log --oneline | head -20`.
 | `voice/` | 01-04 | leading silence alone EER 16.1% vs LFCC 17.1% (LA); PA: shortcut gone, LA->PA transfer AUC 0.46; FLAC decode fix |
 | `images/` | 01-02 | "PNG or not" AUC 1.000 on GenImage; size leak 0.737 on "Unbiased"; CLIP probe 0.926 equalised |
 | `av/` | 01 | LAV-DF: duration shortcut AUC 0.632; lip sync r=0.17 on reals; 'both' fakes too well synced (0.60 vs 0.14), video-only drops (-0.13) |
+| `attacks/` | 01 | PGD at 1 grey level flips 100% of B7 fakes (34 crops) and the CLIP probe; random noise 0%; JPEG q90 keeps 65% of flips at eps 1, 91% at eps 2 |
 | `provenance/` | 01 | C2PA by hand: bit flip / comment / transplant = Invalid; re-save, screenshot, strip = no credential; signed crop keeps history |
 | `industry/` | 01 | base rates; voice LFCC catches 29% at 0.01% FPR; ~30,000 clean reals needed to claim 0.01%; cost model vs call-back |
 
@@ -56,7 +57,10 @@ Next, data on disk, no download:
 2. DONE: LAV-DF tutorial + D3 lip-sync from scratch (av/ 01). Open: proper lip landmarks (mediapipe, not installed: ask), SyncNet.
 4. DONE: V5 audio laundering (voice 04): MP3 64 saturates LFCC (all scores 1.0), phone EER 0.546; Opus/EnCodec keep ranking but flag 97-100% of reals; padding fakes kills silence detector.
 5. DONE: W2 C2PA (provenance 01). c2pa-python 0.39 + cryptography installed as extra `provenance`; test files in data/c2pa_testfiles.
-6. E3 adversarial noise against the DFDC winner and the CLIP probe.
+6. DONE: E3 adversarial noise (attacks 01), full run.
+8. IN PROGRESS: attacks 02, reproduction of Carlini & Farid 2020 against Wang et al.'s ResNet-50 (weights in data/weights/cnndetection, weights_only=True loads). Clean AUC on Tiny GenImage BigGAN 0.969 (paper 0.966 on ProGAN); diffusion: GLIDE 0.80, ADM 0.66, SD 1.5 0.60.
+9. NEXT: attacks 03, targeted attack demo: a hand-drawn cartoon mouse -> CLIP zero-shot "Barack Obama" (scratch/mouse_to_obama.py: eps 1 gives 98.9%). No photo of a real person used or shown. Transfer to a second CLIP (ViT-B/32) needs Alex's OK for the download.
+10. Paper-reproduction series (Alex 2026-11-21 "sure"): order Carlini & Farid (02), Hussain 2021 + Athalye EOT (survive JPEG/H.264), Goodfellow FGSM, Liu 2017 ensemble transfer, Athalye BPDA on flow physics, Su one-pixel. Downloads for these: timm ImageNet models, CIFAR-10, RAFT.
 7. DONE: I5 attribution (images 02): 76.3% closed set; unseen generator flagged unknown 7-19%.
 Need a download (no form): I2/I3 Synthbuster and spectral fingerprints, V2 In-the-Wild + three front ends, V3/V4 TTS zoo and WaveFake, I4, I6, W3, I7.
 Blocked: D5 (Deepfake-Eval-2024 gate), D6 (needs CUDA: Alex 2026-11-21, low priority, negotiate the box with "Claude 1" later, not soon), E2 (needs Alex as the test subject).
@@ -71,6 +75,7 @@ Blocked: D5 (Deepfake-Eval-2024 gate), D6 (needs CUDA: Alex 2026-11-21, low prio
 * **Ethics (Alex agreed 2026-11-21):** FF++ may show ONE person with the five fakes (dfdc 04, section 1b). Otherwise no galleries of real people (Vript, Celeb-DF, DFDC beyond consenting actors, UCF victims); show averaged maps and numbers.
 * **Examples (Alex 2026-11-21: "pictures are worth a thousand words"):** when a notebook names kinds of things (methods, attacks), show one example of each side by side, with the evidence under it.
 * **Downloads:** never delete a downloaded dataset without asking (PA.zip incident). Google Drive large files: browser download, not gdown.
+* **Notebook builds keep outputs:** `scripts/build_notebooks.py` without `--execute` keeps the stored outputs of code cells whose code is unchanged, so lessons can be written after a long run without re-running it.
 * **GPU:** one heavy MPS job at a time; the peer session (iwb-agent1-03) runs CPU jobs only and agreed to 4 nice'd workers from us.
 * **Thresholds:** choosing a benchmark threshold by mean per-class accuracy with 4 fake classes vs 1 real called 99.5% of real videos fake; use balanced real/fake accuracy.
 

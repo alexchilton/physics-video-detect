@@ -1,7 +1,7 @@
 """Build <dir>/*.ipynb from the percent-format sources in <dir>/src/*.py (default dir: notebooks; also dfdc/notebooks).
 
 The .ipynb files are GENERATED. Edit notebooks/src/*.py and rerun:
-    python scripts/build_notebooks.py            # build only
+    python scripts/build_notebooks.py            # build only; code cells whose code is unchanged keep their stored outputs
     python scripts/build_notebooks.py 01 --dir dfdc/notebooks --execute
     python scripts/build_notebooks.py --execute  # build and execute (QUICK by default, PVD_QUICK=0 for full)
 
@@ -55,8 +55,15 @@ def build(name: str | None = None, execute: bool = False, out: Path = OUT) -> No
         nb.cells = parse(src.read_text())
         nb.metadata["kernelspec"] = {"name": "pvd", "display_name": "pvd (py3.11)", "language": "python"}
         dst = out / f"{src.stem}.ipynb"
+        kept = 0
+        if dst.exists() and not execute:      # keep the stored outputs of code cells whose code is unchanged
+            old = {c.source: c for c in nbformat.read(dst, as_version=4).cells if c.cell_type == "code" and c.get("outputs")}
+            for c in nb.cells:
+                if c.cell_type == "code" and c.source in old:
+                    c.outputs, c.execution_count = old[c.source].outputs, old[c.source].execution_count
+                    kept += 1
         nbformat.write(nb, dst)
-        print("built", dst.relative_to(ROOT), f"({len(nb.cells)} cells)")
+        print("built", dst.relative_to(ROOT), f"({len(nb.cells)} cells, outputs kept for {kept})")
         if execute:
             env = os.environ | {"PYTHONUNBUFFERED": "1"}
             r = subprocess.run([sys.executable, "-m", "nbconvert", "--to", "notebook", "--execute",
