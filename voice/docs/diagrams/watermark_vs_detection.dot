@@ -1,0 +1,14 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; label="Detection asks \"does this look fake?\"  ·  Watermarking asks \"did a cooperating generator sign this?\""; labelloc=t; fontsize=13;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#2d3748"];
+  edge [color="#2d3748", fontsize=9, fontname="Helvetica"];
+  tts [label="voice generator\n(TTS / voice clone)", fillcolor="#ebf4ff"];
+  emb [label="AudioSeal generator\nadds an inaudible mark\n+ 16-bit message\n(e.g. model ID)", fillcolor="#fefcbf"];
+  ch [label="the world\nMP3, Opus, phone line,\nnoise, speed change,\nneural codec, cropping", fillcolor="#fed7d7"];
+  det [label="AudioSeal detector\nP(marked) for EVERY sample\n+ the 16 bits", fillcolor="#e6fffa"];
+  other [label="generator that\ndoes not cooperate", fillcolor="#ebf4ff"];
+  tts -> emb -> ch -> det;
+  other -> ch [label="no mark", style=dashed];
+  note [shape=note, fillcolor="#fefcbf", label="A mark found = strong evidence of the signer.\nNo mark found = proves NOTHING:\nunsigned generator, or the mark was washed out.\nThis notebook measures the washing."];
+  det -> note [style=invis];
+}

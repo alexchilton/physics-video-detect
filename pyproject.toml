@@ -34,6 +34,7 @@ dfdc = ["timm==1.0.31"]          # the DFDC 1st-place EfficientNet-B7 (dfdc/ tut
 # 10.x pulls in lazy-importer, a one-release package with no author or source URL (checked 2026-11-21).
 i2v = ["diffusers==0.43.0", "importlib-metadata==9.1.0"]
 voice = ["soundfile==0.14.0"]   # voice/ tutorials: FLAC decoding
+watermark = ["audioseal==0.2.1"]   # voice 03: AudioSeal (MIT); checkpoints loaded with a restricted unpickler, see pvd/watermark.py
 
 [build-system]
 requires = ["setuptools>=68"]
