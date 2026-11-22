@@ -138,8 +138,9 @@ The picture above is the same mechanism aimed at a label: a cartoon mouse drawn 
 Why it works (Goodfellow 2015, reproduced): a network is close to linear in its pixels, and a tiny change on every one of many pixels adds up. On a linear CIFAR-10 model, the change needed to flip the median image fell from 20.6 to 3.0 grey levels when the same picture was upscaled from 192 to 49,152 inputs.
 A video world model is no safer: a 2-grey-level change computed through V-JEPA 2 hid all 8 matched fakes from its probe. A detector with no gradient is no safer either: through a differentiable stand-in, a 4-grey-level change hid 7 of the 9 fakes the flow-physics detector had caught.
 What does help is a second detector that works differently: each of those two attacks left the other detector flagging the clips, and made them look *more* fake to it. An attacker who attacks both at once is not yet tested.
+An ensemble of the same recipe is no defence: a change made on one of the DFDC winner's checkpoints fooled the average of two on 90% of fakes at one grey level.
 A change on few pixels instead of all of them is weak at full resolution: changing 1 pixel fooled a small CIFAR network on 25.5% of 32 × 32 images and the DFDC winner on 0 of 12 face crops.
-Notebooks: `attacks/` 01-09.
+Notebooks: `attacks/` 01-10.
 
 ---
 

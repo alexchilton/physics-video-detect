@@ -135,7 +135,13 @@ plt.tight_layout(); plt.savefig(OUT / "transfer.png", dpi=120); plt.show()
 # %% [markdown]
 # ## 3 · Lessons
 #
-# The cell below prints this run's numbers.
+# Full run 2026-11-22 (19 min on MPS): 96 FF++ crops from 12 Deepfakes videos and their originals; 70 that both seeds classify correctly were attacked (31 fakes, 39 reals). One run. The cell below prints the numbers.
+#
+# 1. **The siblings agree but are not copies.** Clean accuracy 0.792 (seed 111) and 0.771 (seed 555), correlation of their scores 0.869.
+# 2. **A change made on seed 111 mostly fools seed 555.** At one grey level: 77% of fakes hidden from seed 555 (100% from seed 111 itself), 69% of reals framed. Random ±1 noise: 0% and 3%. As with Wang's twin checkpoint in attacks 02, the sibling shares most of the weakness.
+# 3. **Averaging the two checkpoints is no defence.** The single-seed change made on 111 already fools the average on 90% of fakes and 92% of reals at ε = 1. A change made on both reaches 100% / 100% at ε = 1. The winner averaged seven siblings; the attacker needs one of them.
+# 4. **Transfer is not monotone in ε at this size:** 111 -> 555 hides 90% of fakes at ε = 2 and 84% at ε = 4 (31 crops: one crop is 3.2 points). With step size tied to ε and 10 steps, a larger budget overshoots into directions specific to seed 111 (HYPOTHESIS, not tested).
+# 5. **For a platform:** an ensemble only helps if its members fail differently. Seeds of one recipe do not; attacks 07 and 08 showed that different *kinds* of detector do.
 
 # %%
 print(res.round(3).to_string(index=False))

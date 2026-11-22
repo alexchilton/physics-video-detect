@@ -17,6 +17,7 @@ These notebooks measure how small that change can be for the detectors in this r
 | [`07_attack_world_model`](notebooks/07_attack_world_model.ipynb) | PGD through the V-JEPA 2 ViT-g encoder and its linear probe (SVD matched fakes); does the change transfer to the flow-physics detector? Controls: random noise, cached vs recomputed scores | MPS, about 70 min (full, 8 clips × 2 budgets) |
 | [`08_bpda_physics`](notebooks/08_bpda_physics.ipynb) | BPDA (Athalye et al. 2018) against the flow-physics detector, which has no gradient: a differentiable stand-in for RAFT, the motion mask and the 12 statistics; transfer to V-JEPA | MPS, about 22 min (full) |
 | [`09_one_pixel`](notebooks/09_one_pixel.ipynb) | reproduction of Su et al. (2019): differential evolution changes 1, 3 or 5 pixels of CIFAR-10 images (small CNN trained here); random-pixel control; the same attack on the DFDC winner's face crops | MPS, about 50 min (full) |
+| [`10_sibling_checkpoint`](notebooks/10_sibling_checkpoint.ipynb) | PGD made on one DFDC winner checkpoint (seed 111), judged by a sibling (seed 555) and by their average; and made on both | MPS, about 20 min (full) |
 
 ## Measured in notebook 01 (full run, 2026-11-21)
 
@@ -74,6 +75,11 @@ These notebooks measure how small that change can be for the detectors in this r
 
 * **CIFAR-10 (own CNN, test accuracy 0.899):** 1 / 3 / 5 pixels fool it on 25.5 / 59.0 / 63.0% of images (paper: about 70% for one pixel on its networks). Best of 400 random changes: 15.0 / 26.0 / 30.5%.
 * **DFDC winner on 380 × 380 crops:** 0 of 12 fooled at 1 and 5 pixels (smaller search: population 60, 20 generations).
+
+## Measured in notebook 10 (full run, 2026-11-22; 70 FF++ crops both seeds get right)
+
+* **Made on seed 111, ε = 1:** seed 555 misses 77% of fakes and flags 69% of reals; the average of both seeds is fooled on 90% / 92%. Random noise: 0% / 3%.
+* **Made on both, ε = 1:** 100% / 100% on the average.
 
 ## Data and terms
 
