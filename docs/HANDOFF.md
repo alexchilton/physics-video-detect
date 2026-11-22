@@ -18,8 +18,8 @@ Data: all of data/ is on Drive or in git (docs/data_manifest.md). Alex 2026-11-2
 Deleted 2026-11-23 00:26 (each matched its Drive copy): lavdf/, in_the_wild/ (features kept, in git), raw/nexar, raw/ucf_crime, wavefake/generated_audio.zip (extracted copy kept for voice 06). Free went 18 -> 101 GiB.
 synthbuster.zip was deleted too and restored from Drive (images 03 reads the zip directly; check the NOTEBOOK, not only src/pvd, before deleting).
 Delete next, after the notebook named is executed and pushed:
-- celebdf/ (9.5 GB): after dfdc 04.
-- ljspeech/, wavefake/generated_audio/ (keep wavefake/features, subset_ids.txt): after voice 06.
+- DONE 00:58: celebdf/ (9.5 GB), after dfdc 04 (30ff38b).
+- DONE 01:00: ljspeech/, wavefake/generated_audio/ (7.4 GB), after voice 06 (2f208a5).
 - asvspoof/ LA+PA audio (keep asvspoof/features until _derived is checked): after voice 02, 04, 06 and attacks 03.
 - synthbuster.zip: after images 03.
 - genimage/: after images 02, 03 and attacks 01, 02, 05, 06.
