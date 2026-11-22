@@ -9,10 +9,10 @@ Read this first when resuming; then `git log --oneline | head -20`.
 |---|---|---|
 | `notebooks/` (main project) | 00-05 | V-JEPA probe catches unseen Sora/Kling (AUC 0.88-0.97); flow physics does not generalise; README "Findings" |
 | `dfdc/` | 01-06 | DFDC winner catches identity swaps (FF++ 0.94-0.97, Celeb-DF 0.96), not re-enactment (0.54-0.57) or generated people (Sora 0.47); 04 has one FF++ person with five fakes |
-| `voice/` | 01-04 | leading silence alone EER 16.1% vs LFCC 17.1% (LA); PA: shortcut gone, LA->PA transfer AUC 0.46; FLAC decode fix |
-| `images/` | 01-02 | "PNG or not" AUC 1.000 on GenImage; size leak 0.737 on "Unbiased"; CLIP probe 0.926 equalised |
+| `voice/` | 01-06 | leading silence alone EER 16.1% vs LFCC 17.1% (LA); PA: shortcut gone, LA->PA transfer AUC 0.46; FLAC decode fix; In-the-Wild: silence reverses, LA-trained LFCC EER 0.575; WaveFake: unseen vocoder 0.005-0.065 in-domain |
+| `images/` | 01-03 | "PNG or not" AUC 1.000 on GenImage; size leak 0.737 on "Unbiased"; CLIP probe 0.926 equalised; Synthbuster: CLIP probe flags 63.5% of real video frames (content shift), Wang catches 0.2-15% |
 | `av/` | 01 | LAV-DF: duration shortcut AUC 0.632; lip sync r=0.17 on reals; 'both' fakes too well synced (0.60 vs 0.14), video-only drops (-0.13) |
-| `attacks/` | 01-05 | PGD at 1 grey level flips 100% of B7 fakes (34 crops) and the CLIP probe; random noise 0%; JPEG q90 keeps 65% of flips at eps 1, 91% at eps 2 |
+| `attacks/` | 01-10 | PGD at 1 grey level flips 100% of B7 fakes (34 crops); EOT survives H.264; V-JEPA fooled at eps 2, physics via BPDA at eps 4, neither transfers to the other; ensemble/sibling transfer; one pixel fails at 380 px |
 | `provenance/` | 01 | C2PA by hand: bit flip / comment / transplant = Invalid; re-save, screenshot, strip = no credential; signed crop keeps history |
 | `industry/` | 01 | base rates; voice LFCC catches 29% at 0.01% FPR; ~30,000 clean reals needed to claim 0.01%; cost model vs call-back |
 
