@@ -3,6 +3,19 @@
 State of the deepfake tutorial work, written before a planned stop (2026-11-22, 10:00: Microsoft exam, all Claude sessions closed).
 Read this first when resuming; then `git log --oneline | head -20`.
 
+
+## 0 · Pictures pass (Alex 2026-11-22 evening: "a picture is as valuable as a thousand words"; local repo NOT deleted until done)
+
+Rule: every section that names a thing shows it (an example image, clip, spectrogram or diagram), not only a chart. Images go in code-cell OUTPUTS:
+a markdown image link renders blank on GitHub in a private repo (that is why industry 01's attack-surface diagram was invisible).
+Done 2026-11-22: industry 01 (call flow, 10,000-calls dots + tree, spectrograms, diagram as output), provenance 01 (nine operated pictures framed by the verdict),
+av 01 (mouth-box strip + curves + half-speed GIF, real original vs 'both' fake; mouth box only, never the face).
+To do (audit 2026-11-22 23:05, picture counts include charts):
+- markdown image links (blank): dfdc 04, voice 03.
+- thin: attacks 08 (0), attacks 09, dfdc 06, notebooks 06 (1 each); attacks 01/04/06/07/10, images 02/03, voice 02/04/06 (2 each); wild 01 haggis (no GIF of the reel).
+- CPU-only first (voice, images, wild, the two link fixes); attacks need MPS (busy with hotosm H33 until ~06:00 on 2026-11-23).
+Data: all of data/ is on Drive or in git (docs/data_manifest.md); the local copy goes once this pass is done.
+
 ## 1 · What is finished and pushed
 
 | folder | notebooks | headline |

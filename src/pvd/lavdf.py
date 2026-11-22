@@ -51,14 +51,9 @@ def loudness(x: np.ndarray, n_frames: int) -> np.ndarray:
     return 20 * np.log10(np.sqrt((x.reshape(n_frames, hop) ** 2).mean(1)) + 1e-5)
 
 
-def mouth(path: str | Path) -> dict:
-    """Per frame, from a 32 x 24 box placed on YuNet's two mouth corners (centred between them, as wide as
-    their distance, 0.9 x as tall; every face sampled to the same size):
-      open: share of pixels in the box's middle band darker than the clip's 15th percentile (the dark
-            cavity of an open mouth);
-      move: mean absolute change of the box from the previous frame.
-    On 40 real test clips these followed loudness best of five variants tried (median best-lag correlation
-    0.27 and 0.29 after 5-frame smoothing, vs 0.15-0.18 for mean darkness and vertical gradient)."""
+def mouth_boxes(path: str | Path) -> np.ndarray:
+    """(n_frames, 24, 32) grey mouth boxes, NaN where no face was found: the box `mouth` measures (YuNet's two mouth
+    corners, centred, as wide as their distance, 0.9 x as tall). Only this box is ever shown in a notebook, never the face."""
     import cv2
     from . import dfdc as D
     cap = cv2.VideoCapture(str(path))
@@ -78,7 +73,18 @@ def mouth(path: str | Path) -> dict:
         g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY).astype(np.float32)
         boxes.append(cv2.warpAffine(g, cv2.getAffineTransform(src, np.float32([[0, 0], [32, 0], [0, 24]])), (32, 24)))
     cap.release()
-    b = np.array(boxes)
+    return np.array(boxes)
+
+
+def mouth(path: str | Path) -> dict:
+    """Per frame, from a 32 x 24 box placed on YuNet's two mouth corners (centred between them, as wide as
+    their distance, 0.9 x as tall; every face sampled to the same size):
+      open: share of pixels in the box's middle band darker than the clip's 15th percentile (the dark
+            cavity of an open mouth);
+      move: mean absolute change of the box from the previous frame.
+    On 40 real test clips these followed loudness best of five variants tried (median best-lag correlation
+    0.27 and 0.29 after 5-frame smoothing, vs 0.15-0.18 for mean darkness and vertical gradient)."""
+    b = mouth_boxes(path)
     thr = np.nanpercentile(b, 15)
     open_ = (b[:, 8:16, 8:24] < thr).mean((1, 2)).astype(float)
     open_[np.isnan(b[:, 0, 0])] = np.nan
