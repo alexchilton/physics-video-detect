@@ -14,7 +14,7 @@ Each clip stays in `data/wild/` (not in git); notebooks show small frames only, 
 * **0-20 s look real to the detector** (probe with Sora/Kling: 32nd-81st percentile of real clips, nothing flagged).
 * **20-25 s, the creature taking the bottle, is flagged** at a 10% false-alarm rate (P(fake) 0.78, 96th percentile of real clips), not at 1%.
 * **The label is a stable parody brand**, not text that changes from frame to frame (checked at full resolution after a low-resolution first look suggested otherwise).
-* **Verdict:** real footage, then either a puppet or an AI continuation; the evidence leans AI but is not conclusive.
+* **Verdict:** real footage, then either a puppet or an AI continuation; not conclusive; the one flagged window (20-25 s, at 10% false alarms) is weak evidence: one flag in five windows happens about 41% of the time by chance (ESTIMATE, windows assumed independent).
 
 ## Running it
 

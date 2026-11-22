@@ -139,9 +139,10 @@ plt.tight_layout(); plt.savefig(OUT / "transfer.png", dpi=120); plt.show()
 #
 # 1. **The siblings agree but are not copies.** Clean accuracy 0.792 (seed 111) and 0.771 (seed 555), correlation of their scores 0.869.
 # 2. **A change made on seed 111 mostly fools seed 555.** At one grey level: 77% of fakes hidden from seed 555 (100% from seed 111 itself), 69% of reals framed. Random ±1 noise: 0% and 3%. As with Wang's twin checkpoint in attacks 02, the sibling shares most of the weakness.
-# 3. **Averaging the two checkpoints is no defence.** The single-seed change made on 111 already fools the average on 90% of fakes and 92% of reals at ε = 1. A change made on both reaches 100% / 100% at ε = 1. The winner averaged seven siblings; the attacker needs one of them.
+# 3. **Averaging the two checkpoints is no defence.** The single-seed change made on 111 already fools the average on 90% of fakes and 92% of reals at ε = 1. A change made on both reaches 100% / 100% at ε = 1. Caveat: this average contains the attacker's own checkpoint at weight 1/2. The pure sibling transfer is 77% of 31 fakes; against an average of seven siblings the attacker's copy would weigh 1/7, and that was not tested.
 # 4. **Transfer is not monotone in ε at this size:** 111 -> 555 hides 90% of fakes at ε = 2 and 84% at ε = 4 (31 crops: one crop is 3.2 points). With step size tied to ε and 10 steps, a larger budget overshoots into directions specific to seed 111 (HYPOTHESIS, not tested).
-# 5. **For a platform:** an ensemble only helps if its members fail differently. Seeds of one recipe do not; attacks 07 and 08 showed that different *kinds* of detector do.
+# 5. **The ε = 0.5 rows are not a half-level attack:** after rounding to whole grey levels, each value moves by 0 or 1 level, so they measure a sparse one-level change. No lesson uses them.
+# 6. **For a platform:** an ensemble only helps if its members fail differently. Seeds of one recipe do not; attacks 07 and 08 showed that different *kinds* of detector do.
 
 # %%
 print(res.round(3).to_string(index=False))

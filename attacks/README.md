@@ -64,11 +64,11 @@ These notebooks measure how small that change can be for the detectors in this r
 ## Measured in notebook 07 (full run, 2026-11-22; 8 SVD fakes from held-out scenes; a demonstration, not a rate)
 
 * **PGD at ε = 2 through V-JEPA:** the probe flags 0 of 8 fakes, from 8 of 8 clean (threshold: 90th percentile of held-out real takes). Random ±2 noise: 7 of 8 still flagged.
-* **No transfer to flow physics:** 6 of 8 flagged clean, 5 of 8 after ε = 2, 8 of 8 after ε = 8; the ε = 8 change makes the clips look more fake to the physics detector.
+* **No transfer to flow physics:** 6 of 8 flagged clean, 5 of 8 after ε = 2, 8 of 8 after ε = 8; at ε = 8 the physics median rises (0.447 -> 0.518), but random ±2 noise raises it as much (0.516).
 
 ## Measured in notebook 08 (full run, 2026-11-22; 12 SVD fakes from held-out scenes; a demonstration, not a rate)
 
-* **BPDA at ε = 4 on flow physics:** 9 of 12 fakes flagged clean, 2 of 12 after the attack (random ±4 noise: 10 of 12). The same 2 of 12 stay flagged up to ε = 32.
+* **BPDA at ε = 4 on flow physics:** 9 of 12 fakes flagged clean, 2 of 12 after the attack (random ±4 noise: 10 of 12). 2 of 12 stay flagged up to ε = 32; probably a stand-in bug that left those two clips unattacked (NaN gradient on empty-mask frames; see the notebook's lesson 3, rerun pending).
 * **No transfer to V-JEPA:** 12 of 12 still flagged at every budget; its median P(fake) rises from 0.029 to 0.598 at ε = 32.
 
 ## Measured in notebook 09 (full run, 2026-11-22; 200 CIFAR-10 test images, one seed; 12 FF++ fake crops)

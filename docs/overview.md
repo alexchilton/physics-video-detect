@@ -40,7 +40,7 @@ Notebooks: `dfdc/` 03 and 04.
 In GenImage (a widely cited benchmark), every real photo is a JPEG and every AI image is a PNG. One bit, "is it a PNG?", scores AUC **1.000**.
 A "fixed" version converts everything to JPEG, but the AI images are still square at 256 or 512 px, so the image size alone still scores 0.737.
 A real model (a linear probe on frozen CLIP features) barely cares: 0.926 after we equalise format and size, 0.929 on the fixed benchmark. The hardest generator was the most recent and most photographic one (Midjourney, 0.876).
-On nine newer generators (Synthbuster: DALL·E 3, Midjourney v5, Firefly, SD-XL ...) the same probe seems to catch 64-95% at 5% false alarms, but at that threshold it also flags 63.5% of real video frames: it learned "not an ImageNet photo". Wang et al.'s ResNet-50 is calibrated on the same frames (2.3%) and catches almost none of the new generators. A real/fake score needs real and fake from the same source.
+On nine newer generators (Synthbuster: DALL·E 3, Midjourney v5, Firefly, SD-XL ...) the same probe seems to catch 64-95% at 5% false alarms, but at that threshold it also flags 63.5% of real video frames: HYPOTHESIS: it learned "not an ImageNet photo" (the control frames also differ in codec, scaling and blur, so the cause is not isolated). Wang et al.'s ResNet-50 is calibrated on the same frames (2.3%) and catches almost none of the new generators, measured after a 4.6x downscale and JPEG that may remove the trace it reads. A real/fake score needs real and fake from the same source.
 Notebooks: `images/` 01 and 03.
 
 ## 3 · Fake voices are given away by silence
@@ -52,7 +52,7 @@ The length of the silence before the first word, one number and no model, detect
 Cut the silence off every file, and the baseline detector's error rises from 17% to 27%.
 In the replay version of the benchmark (a recording played back through a loudspeaker) the shortcut disappears, and a detector trained on synthetic voices is at chance (AUC 0.46) on replayed ones.
 In the wild the shortcut reverses: on In-the-Wild (online fakes of 54 public figures) the fakes have *more* leading silence (median 0.23 s vs 0.00 s). The benchmark-trained detectors fall to chance or worse (LFCC equal error rate 17.1% -> 57.5%); the same features trained on In-the-Wild, other speakers held out, reach 7.2%.
-On WaveFake (the same sentences re-voiced by seven vocoders) silence carries no information at all, and a detector trained on six vocoders finds the seventh (error 0.5-6.5%), with one reader and one microphone.
+On WaveFake (the same sentences re-voiced by seven vocoders) leading silence carries no information (trailing silence a little: AUC 0.61-0.64), and a detector trained on six vocoders finds the seventh (error 0.5-6.5%), with one reader and one microphone.
 Notebooks: `voice/` 01, 02, 05, 06.
 
 ## 4 · Watermarks survive MP3 but not a neural codec
@@ -137,7 +137,7 @@ Two limits: a re-save undoes much of a one-grey-level attack, and the attack nee
 The picture above is the same mechanism aimed at a label: a cartoon mouse drawn from circles that CLIP calls "Barack Obama" with 95.5% after a one-grey-level change. A second CLIP model still says "Mickey Mouse", and one JPEG save undoes it. No photo of anyone is used: "Barack Obama" is only a sentence CLIP compares the picture with.
 Why it works (Goodfellow 2015, reproduced): a network is close to linear in its pixels, and a tiny change on every one of many pixels adds up. On a linear CIFAR-10 model, the change needed to flip the median image fell from 20.6 to 3.0 grey levels when the same picture was upscaled from 192 to 49,152 inputs.
 A video world model is no safer: a 2-grey-level change computed through V-JEPA 2 hid all 8 matched fakes from its probe. A detector with no gradient is no safer either: through a differentiable stand-in, a 4-grey-level change hid 7 of the 9 fakes the flow-physics detector had caught.
-What does help is a second detector that works differently: each of those two attacks left the other detector flagging the clips, and made them look *more* fake to it. An attacker who attacks both at once is not yet tested.
+What does help is a second detector that works differently: each of those two attacks left the other detector flagging the clips (the physics result is partly a bug under repair: two clips were probably never attacked). An attacker who attacks both at once is not yet tested.
 An ensemble of the same recipe is no defence: a change made on one of the DFDC winner's checkpoints fooled the average of two on 90% of fakes at one grey level.
 A change on few pixels instead of all of them is weak at full resolution: changing 1 pixel fooled a small CIFAR network on 25.5% of 32 × 32 images and the DFDC winner on 0 of 12 face crops.
 Notebooks: `attacks/` 01-10.

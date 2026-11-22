@@ -127,6 +127,6 @@ Caveats: one AudioSeal checkpoint (2024 base); newer watermarks train against ne
 
 ## Measured in notebook 06 (WaveFake, 2,000 sentences x 8 versions, 2026-11-22)
 
-* **Silence carries no information:** a copy's leading silence equals its original's (median difference 0.00 s); the ASVspoof silence detector is at chance (EER 0.497-0.503).
+* **Leading silence carries no information:** a copy's leading silence equals its original's (median difference 0.00 s); the ASVspoof silence detector is at chance (EER 0.497-0.503).
 * **ASVspoof-trained LFCC:** EER 0.303-0.491 per vocoder (LA eval: 0.171); multi-band MelGAN at chance.
 * **Trained on WaveFake, leave one vocoder out:** LFCC EER 0.005-0.065 on the unseen vocoder (seen: 0.005-0.058). One reader only.

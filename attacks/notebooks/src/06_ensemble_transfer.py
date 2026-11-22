@@ -7,7 +7,7 @@
 # Its finding: a change computed on one model transfers poorly, especially when the attacker wants a *specific* answer; a change computed on an **ensemble** of models transfers much better, because it has to exploit what the models have in common.
 #
 # **The two ways to combine attacks.**
-# * **Stack**: compute a change for model A and one for model B and add them. The changes interfere and the budget doubles.
+# * **Stack**: compute a change for model A and one for model B and add them. The changes interfere, and the sum is clipped back to ±ε.
 # * **Joint (ensemble)**: compute *one* change that lowers the right answer of A, B and C at the same time (the sum of their losses), within the same ±ε.
 #
 # | section | question |
@@ -191,7 +191,7 @@ display(tres.round(3))
 # Full run 2026-11-22 (2 h 53 min on MPS): 120 photos, 99 classified correctly by all four models; PGD 10 steps; one seed. The cell below prints the numbers.
 #
 # 1. **One joint change beats separate changes against an unseen model, for CNNs.** At ε = 8 the held-out CNN keeps top-1 0.505-0.586 after the joint attack, 0.636-0.717 after the stacked one and 0.687-0.798 after the best single one (which the attacker could not even pick in advance). The paper's ensemble effect, reproduced.
-# 2. **Stacking is the worst use of the budget.** Three changes added and clipped to ±ε lose most of each other's work: white-box accuracy 0.02-0.15 against 0.00-0.02 for a single change on its own model.
+# 2. **Stacking sits between the two.** On the held-out model it matches or beats the best single change in all 12 cells and loses to the joint change for the CNNs (ε = 8: 0.636-0.717 against 0.687-0.798 and 0.505-0.586). On the three attacked models it is stronger than the joint change (white-box accuracy 0.02-0.15 against 0.02-0.33), because each part was made for one model at full strength.
 # 3. **The ViT is the hardest to reach from three CNN-heavy ensembles.** Held-out ViT-B/16 keeps 0.828 at ε = 8 after the joint attack (stacked 0.808, single 0.869). Its errors on the three others' changes are the least shared, so "what the models have in common" contains little of the ViT.
 # 4. **The joint change pays for transfer with white-box strength:** at ε = 2, the three models it was made on still get 0.14-0.33 right, against 0.01-0.02 for a single model's own change. Ten steps split across three losses do less to each.
 # 5. **Targeted transfer: 0 of 99 everywhere.** A random target class is hit on the attacked models 75-100% of the time and on the held-out model never (one photo in one setting: 0.01). With 10 PGD steps at ε ≤ 8, our ensemble does not reach the targeted transfer the paper reports for its optimisation-based ensemble attack with a larger distortion; I have not run that version.

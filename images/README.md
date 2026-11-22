@@ -53,7 +53,7 @@ Ojha et al. 2023 (UnivFD), "Towards Universal Fake Image Detectors that Generali
 
 ## Measured in notebook 03 (Synthbuster, 1,000 images per generator, 2026-11-22)
 
-* **CLIP probe (trained on GenImage):** catches 64-95% per generator at 5% false alarms, but flags 63.5% of real video frames at the same threshold: it separates "ImageNet photo" from everything else. The numbers cannot be read as detection without the matched RAISE-1k reals (registration form; not downloaded).
+* **CLIP probe (trained on GenImage):** catches 64-95% per generator at 5% false alarms, but flags 63.5% of real video frames at the same threshold: HYPOTHESIS: it separates "ImageNet photo" from everything else (the control frames also differ in codec and scale). The numbers cannot be read as detection without the matched RAISE-1k reals (registration form; not downloaded).
 * **Wang ResNet-50 (ProGAN):** flags 2.3% of real video frames (calibrated), catches 0.2-15% of most generators; SD 2 40.6%; DALL·E 3 AUC 0.292 (scored more real than real).
 
 Data: `curl -L -o data/synthbuster/synthbuster.zip 'https://zenodo.org/records/10066460/files/synthbuster.zip?download=1'` (12.37 GB, CC BY-NC-SA 4.0); the notebook reads the PNGs from the zip.
