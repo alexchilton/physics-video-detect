@@ -1,4 +1,4 @@
-# Handoff · 2026-11-21 evening (updated 03:20, 2026-11-22)
+# Handoff · 2026-11-21 evening (updated 04:15, 2026-11-22)
 
 State of the deepfake tutorial work, written before a planned stop (2026-11-22, 10:00: Microsoft exam, all Claude sessions closed).
 Read this first when resuming; then `git log --oneline | head -20`.
@@ -65,6 +65,7 @@ Next, data on disk, no download:
 11b. DONE: wild/01_haggis (Facebook reel, data/wild/ not in git): probe B flags 20-25 s (96th pct of reals, 10% FPR only). CORRECTION: the whisky label is a stable parody brand ('JAEN BAERY'), it does NOT change frame to frame (my first low-res reading was wrong).
 12a. DONE 02:50: attacks 07 full (8 SVD fakes): PGD eps 2 through V-JEPA flags 8/8 -> 0/8 (random noise 7/8); flow physics 6/8 -> 5/8 (eps 2), 8/8 (eps 8): no transfer.
 12b. DONE 03:15: attacks 08 full (12 SVD fakes): BPDA on flow physics flags 9/12 -> 2/12 at eps 4 (random 10/12); V-JEPA still 12/12, its P(fake) rises 0.029 -> 0.598 at eps 32. Next test proposed, not run: joint attack on both.
+12c. DONE 04:08: attacks 09 full: one-pixel on own CIFAR CNN (0.899) 25.5/59.0/63.0% at 1/3/5 px (random 15.0/26.0/30.5%); B7 face crops 0/12.
 12. IN PROGRESS (Alex 00:00: "yes to 7,8,9 and anything else possible"): attacks 06 ensemble transfer (Liu 2017, running), 07 PGD through V-JEPA + physics transfer, 08 BPDA on flow physics (Athalye 2018), 09 one-pixel (Su 2019, CIFAR + B7). Sources written in attacks/notebooks/src; 07-09 not yet run. After them: haggis demo notebook, B7 second seed checkpoint, then public no-form downloads one at a time (In-the-Wild, WaveFake, Synthbuster, LTX-Video), size stated first.
 13. Paper-reproduction series (Alex 2026-11-21 "sure"): order Carlini & Farid (02), Hussain 2021 + Athalye EOT (survive JPEG/H.264), Goodfellow FGSM, Liu 2017 ensemble transfer, Athalye BPDA on flow physics, Su one-pixel. Downloads for these: timm ImageNet models, CIFAR-10, RAFT.
 7. DONE: I5 attribution (images 02): 76.3% closed set; unseen generator flagged unknown 7-19%.
