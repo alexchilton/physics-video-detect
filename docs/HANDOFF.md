@@ -1,4 +1,4 @@
-# Handoff · 2026-11-21 evening (updated 09:25, 2026-11-22)
+# Handoff · 2026-11-21 evening (updated 09:08, 2026-11-22)
 
 State of the deepfake tutorial work, written before a planned stop (2026-11-22, 10:00: Microsoft exam, all Claude sessions closed).
 Read this first when resuming; then `git log --oneline | head -20`.
