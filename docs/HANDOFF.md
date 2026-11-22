@@ -1,4 +1,4 @@
-# Handoff · 2026-11-21 evening (updated 04:50, 2026-11-22)
+# Handoff · 2026-11-21 evening (updated 07:10, 2026-11-22)
 
 State of the deepfake tutorial work, written before a planned stop (2026-11-22, 10:00: Microsoft exam, all Claude sessions closed).
 Read this first when resuming; then `git log --oneline | head -20`.
@@ -66,7 +66,7 @@ Next, data on disk, no download:
 12a. DONE 02:50: attacks 07 full (8 SVD fakes): PGD eps 2 through V-JEPA flags 8/8 -> 0/8 (random noise 7/8); flow physics 6/8 -> 5/8 (eps 2), 8/8 (eps 8): no transfer.
 12b. DONE 03:15: attacks 08 full (12 SVD fakes): BPDA on flow physics flags 9/12 -> 2/12 at eps 4 (random 10/12); V-JEPA still 12/12, its P(fake) rises 0.029 -> 0.598 at eps 32. Next test proposed, not run: joint attack on both.
 12c. DONE 04:08: attacks 09 full: one-pixel on own CIFAR CNN (0.899) 25.5/59.0/63.0% at 1/3/5 px (random 15.0/26.0/30.5%); B7 face crops 0/12.
-12d. RUNNING since 04:16: attacks 06 full (120 images), logs/attacks06_full.log, ESTIMATE done ~07:00; its notebook and src are untracked until then (quick-run notebook on disk). Downloading In-the-Wild audio (8.16 GB, public, no form) to data/in_the_wild/, logs/dl_in_the_wild.log; not yet used by any notebook.
+12d. DONE 07:02 (ran 04:08-07:02): attacks 06 full: joint held-out CNN top-1 0.505-0.586 at eps 8 (single 0.687-0.798), ViT 0.828; targeted transfer 0/99. Was: attacks 06 full (120 images), logs/attacks06_full.log, ESTIMATE done ~07:00; its notebook and src are untracked until then (quick-run notebook on disk). Downloading In-the-Wild audio (8.16 GB, public, no form) to data/in_the_wild/, logs/dl_in_the_wild.log; not yet used by any notebook.
 12e. DONE: voice 05 In-the-Wild (downloaded, unzipped in data/in_the_wild, features cached in data/in_the_wild/features): silence shortcut reverses; LA-trained LFCC EER 0.171 -> 0.575 in the wild; trained in the wild 0.072. Zip kept (8.16 GB) until Alex decides.
 12f. DONE: voice 06 WaveFake (zip 28.92 GB + LJSpeech 2.75 GB downloaded, kept; 2,000-sentence subset extracted): silence at chance; LA-trained LFCC 0.30-0.49; trained on WaveFake, unseen vocoder 0.005-0.065. Disk free 72 GiB after it.
 12g. WAITING for MPS: images 03 Synthbuster (zip 12.37 GB in data/synthbuster, CC BY-NC-SA, read from the zip, not extracted; src images/notebooks/src/03_synthbuster.py written, not run): CLIP probe + Wang ResNet-50 per generator at 5%/1% false alarms set on held-out GenImage reals (RAISE reals need a form: not used). Runs after attacks 06 full. LTX-Video (matched fakes part 2) NOT started: weights ~15 GB+ (ESTIMATE) and ~20 min/clip on MPS do not fit before 10:00.
