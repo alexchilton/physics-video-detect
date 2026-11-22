@@ -52,6 +52,27 @@ print(f"{len(wf)} files | {wf.utt.nunique()} sentences | {wf.label.mean():.1%} f
 display(wf[wf.utt == wf.utt.iloc[0]][["utt", "vocoder", "label", "lead_s@-40", "trail_s@-40", "dur_s"]].round(3))
 
 # %% [markdown]
+# **What it looks like.** One sentence, the real recording and its seven vocoder copies, as spectrograms at the files' own 22,050 Hz (time across, pitch up, bright = loud).
+# The words, pauses and pitch line up in all eight: the vocoder only re-draws the fine texture. Above the dashed line (8 kHz) is the band the 16 kHz resampling used below throws away, for real and fake alike; whatever a vocoder leaves up there, the detectors here never see.
+
+# %%
+import soundfile as sf
+from scipy.signal import spectrogram
+
+ex = wf[wf.utt == wf.utt.iloc[0]].set_index("vocoder").loc[["real", *A.VOCODERS]]
+fig, axs = plt.subplots(2, 4, figsize=(16, 5.6), sharex=True, sharey=True)
+for a, (v, r) in zip(axs.flat, ex.iterrows()):
+    x, sr = sf.read(r.path, dtype="float32")
+    f, t, S = spectrogram(x, sr, nperseg=1024, noverlap=768)
+    a.pcolormesh(t, f / 1000, 10 * np.log10(S + 1e-12), cmap="magma", vmin=-110, vmax=-30, shading="auto")
+    a.axhline(8, color="w", ls="--", lw=0.8)
+    a.set_title(v, color=REAL_C if v == "real" else FAKE_C, fontsize=11)
+for a in axs[:, 0]: a.set_ylabel("kHz")
+for a in axs[1]: a.set_xlabel("s")
+fig.suptitle(f"LJSpeech {ex.utt.iloc[0]}: the real recording and seven vocoder copies (dashed: 8 kHz, the 16 kHz limit)", fontsize=11)
+plt.tight_layout(); plt.savefig(OUT / "spectrograms_one_sentence.png", dpi=110); plt.show()
+
+# %% [markdown]
 # ## 1 · Does silence still separate them?
 #
 # A vocoder re-synthesises the real recording frame by frame, so its copy should keep the real pauses. Per vocoder: the median difference in leading silence between a copy and its own original, and the AUC of each silence number alone for real vs that vocoder (0.5 = no information; the direction is not fixed here, so values far below 0.5 also separate).
