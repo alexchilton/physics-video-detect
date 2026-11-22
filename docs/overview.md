@@ -40,7 +40,8 @@ Notebooks: `dfdc/` 03 and 04.
 In GenImage (a widely cited benchmark), every real photo is a JPEG and every AI image is a PNG. One bit, "is it a PNG?", scores AUC **1.000**.
 A "fixed" version converts everything to JPEG, but the AI images are still square at 256 or 512 px, so the image size alone still scores 0.737.
 A real model (a linear probe on frozen CLIP features) barely cares: 0.926 after we equalise format and size, 0.929 on the fixed benchmark. The hardest generator was the most recent and most photographic one (Midjourney, 0.876).
-Notebook: `images/` 01.
+On nine newer generators (Synthbuster: DALL·E 3, Midjourney v5, Firefly, SD-XL ...) the same probe seems to catch 64-95% at 5% false alarms, but at that threshold it also flags 63.5% of real video frames: it learned "not an ImageNet photo". Wang et al.'s ResNet-50 is calibrated on the same frames (2.3%) and catches almost none of the new generators. A real/fake score needs real and fake from the same source.
+Notebooks: `images/` 01 and 03.
 
 ## 3 · Fake voices are given away by silence
 
@@ -50,7 +51,9 @@ In ASVspoof 2019 (the standard benchmark for fake speech), the fake recordings s
 The length of the silence before the first word, one number and no model, detects fakes from 13 unseen systems with AUC 0.88. That is about as good as the official baseline detector (equal error rate 16.1% vs 17.1%).
 Cut the silence off every file, and the baseline detector's error rises from 17% to 27%.
 In the replay version of the benchmark (a recording played back through a loudspeaker) the shortcut disappears, and a detector trained on synthetic voices is at chance (AUC 0.46) on replayed ones.
-Notebooks: `voice/` 01 and 02.
+In the wild the shortcut reverses: on In-the-Wild (online fakes of 54 public figures) the fakes have *more* leading silence (median 0.23 s vs 0.00 s). The benchmark-trained detectors fall to chance or worse (LFCC equal error rate 17.1% -> 57.5%); the same features trained on In-the-Wild, other speakers held out, reach 7.2%.
+On WaveFake (the same sentences re-voiced by seven vocoders) silence carries no information at all, and a detector trained on six vocoders finds the seventh (error 0.5-6.5%), with one reader and one microphone.
+Notebooks: `voice/` 01, 02, 05, 06.
 
 ## 4 · Watermarks survive MP3 but not a neural codec
 
