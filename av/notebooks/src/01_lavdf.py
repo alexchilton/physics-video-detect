@@ -14,7 +14,7 @@
 # | 4 | Can the sync signal find *where* the fake is, and *which* videos are fake? |
 # | 5 | Lessons |
 #
-# **Data rules.** LAV-DF is built on VoxCeleb2: real people, licensed for non-commercial research. No face is displayed in this notebook; only signals and numbers.
+# **Data rules.** LAV-DF is built on VoxCeleb2: real people, licensed for non-commercial research. No face is displayed in this notebook: only the 32 × 24 px mouth box of one clip pair (section 2), signals and numbers.
 
 # %%
 import os
@@ -125,6 +125,62 @@ viz.pipeline_diagram([("clip", "224 px, 25 fps"), ("mouth box", "on 2 mouth corn
                       ("loudness", "log RMS per 40 ms"), ("correlate", "at lags -8..+8")],
                      title="Lip-sync from scratch", width=2.4)
 plt.savefig(OUT / "pipeline.png", dpi=120, bbox_inches="tight"); plt.show()
+
+# %% [markdown]
+# ### What it looks like
+#
+# One fake of the kind **both** (new words in the voice, new mouth for them) next to the **real clip it was made from**.
+# Only the 32 × 24 px mouth box is shown, never the face (data rules above). The strips show every second frame of the mouth box around the replaced words;
+# under them, the mouth movement and the loudness, with the replaced words shaded. The GIF plays both mouths at half speed; the fake is framed in red while the replaced words play.
+
+# %%
+import cv2
+cand = df[(df.kind == "both") & (df.n_fakes == 1)].copy()
+cand["seg"] = [ps[0][1] - ps[0][0] for ps in cand.fake_periods]
+reals = df[df.kind == "real"].set_index("group")
+cand = cand[cand.seg.between(0.6, 1.2) & cand.group.isin(reals.index)]
+fake_r = cand.sample(1, random_state=0).iloc[0]; real_r = reals.loc[fake_r.group]
+real_r = real_r.iloc[0] if isinstance(real_r, pd.DataFrame) else real_r
+(a_s, b_s), = fake_r.fake_periods
+show = {}
+for nm, r in [("real original", real_r), ("fake (both)", fake_r)]:
+    bx = L.mouth_boxes(r.path); n = len(bx)
+    show[nm] = {"box": bx, "loud": L.smooth(L.loudness(L.audio(r.path), n)), "move": L.smooth(L.mouth(r.path)["move"])}
+f0, f1 = max(0, int((a_s - 0.8) * 25)), int((b_s + 0.8) * 25)
+fake_frames = np.zeros(f1, bool); fake_frames[int(a_s * 25):int(b_s * 25)] = True
+
+def norm(b):
+    b = np.nan_to_num(b, nan=np.nanmean(b)); return np.clip((b - np.percentile(b, 1)) / (np.ptp(np.percentile(b, [1, 99])) + 1e-6) * 255, 0, 255).astype(np.uint8)
+
+fig, axs = plt.subplots(4, 1, figsize=(14, 7.5), gridspec_kw={"height_ratios": [1, 1.3, 1, 1.3]})
+for k, (nm, d) in enumerate(show.items()):
+    idx = [i for i in range(f0, min(f1, len(d["box"])), 2)]
+    strip = np.concatenate([cv2.resize(norm(d["box"][i]), (64, 48), interpolation=cv2.INTER_NEAREST) for i in idx], 1)
+    axs[2 * k].imshow(strip, cmap="gray"); axs[2 * k].set(xticks=[], yticks=[]); axs[2 * k].set_title(f"{nm}: mouth box, every second frame from {f0 / 25:.1f} s", fontsize=10, loc="left")
+    if nm.startswith("fake"):
+        for j, i in enumerate(idx):
+            if fake_frames[i]: axs[2 * k].add_patch(plt.Rectangle((j * 64, 0), 64, 47, fill=False, ec="tab:red", lw=2))
+    t = np.arange(len(d["loud"])) / 25; sl = slice(f0, min(f1, len(t)))
+    a = axs[2 * k + 1]; a.plot(t[sl], L.zs(d["move"])[sl], label="mouth movement"); a.plot(t[sl], L.zs(d["loud"])[sl], label="loudness")
+    if nm.startswith("fake"): a.axvspan(a_s, b_s, color="tab:red", alpha=0.15, label="replaced words")
+    a.set(ylabel="z-score", xlim=(f0 / 25, f1 / 25)); a.legend(fontsize=8, loc="upper right")
+axs[-1].set_xlabel("seconds"); plt.tight_layout(); plt.savefig(OUT / "lipsync_example.png", dpi=110); plt.show()
+print(f"clip {fake_r.file} (fake, both; replaced words {a_s:.2f}-{b_s:.2f} s) from {real_r.file} (real)")
+
+# the same as an animation, half speed: left the real mouth, right the fake one, a loudness bar under each
+gif_frames = []
+for i in range(f0, min(f1, len(show["real original"]["box"]), len(show["fake (both)"]["box"]))):
+    tiles = []
+    for nm, d in show.items():
+        im = cv2.cvtColor(cv2.resize(norm(d["box"][i]), (192, 144), interpolation=cv2.INTER_NEAREST), cv2.COLOR_GRAY2RGB)
+        bar = np.full((22, 192, 3), 255, np.uint8); lv = float(np.clip((L.zs(d["loud"])[i] + 2) / 4, 0, 1))
+        bar[4:18, 4:4 + int(184 * lv)] = (66, 135, 245)
+        im = np.concatenate([im, bar], 0)
+        if nm.startswith("fake") and fake_frames[i]: im = cv2.copyMakeBorder(im[4:-4, 4:-4], 4, 4, 4, 4, cv2.BORDER_CONSTANT, value=(220, 40, 40))
+        cv2.putText(im, nm.split(" (")[0], (6, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 0), 1)
+        tiles.append(im)
+    gif_frames.append(np.concatenate([tiles[0], np.full((166, 8, 3), 255, np.uint8), tiles[1]], 1))
+display(viz.gif(np.stack(gif_frames), OUT / "lipsync_example.gif", fps=12.5, width=392, max_frames=200))
 
 
 def signals(r) -> dict:

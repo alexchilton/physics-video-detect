@@ -54,6 +54,29 @@ display(pd.DataFrame([{"uploader": info.get("uploader"), "title": info.get("desc
                                                capture_output=True, text=True).stdout.strip()}]))
 
 # %% [markdown]
+# **The reel itself**, as the friend saw it (every twelfth frame, played at about real speed; small and without sound, to keep the notebook light).
+
+# %%
+import cv2
+from pvd import viz
+
+
+def reel_frames(t0=0.0, t1=None, step=6, width=200):
+    cap = cv2.VideoCapture(str(SRC)); fps = cap.get(cv2.CAP_PROP_FPS); out, i = [], 0
+    while True:
+        ok, f = cap.read()
+        if not ok or (t1 is not None and i / fps >= t1):
+            break
+        if i / fps >= t0 and i % step == 0:
+            h, w = f.shape[:2]; out.append(cv2.cvtColor(cv2.resize(f, (width, int(round(h * width / w)) // 2 * 2)), cv2.COLOR_BGR2RGB))
+        i += 1
+    cap.release(); return np.stack(out), fps / step
+
+
+fr, gfps = reel_frames(step=12, width=160)
+display(viz.gif(fr, OUT / "reel.gif", fps=gfps, width=160, max_frames=len(fr)))
+
+# %% [markdown]
 # ## 1 · Frames every two seconds
 
 # %%
@@ -126,6 +149,13 @@ for name, X, y, g in [("A: 637 clips", Xb, yb, base.group.to_numpy()),
                     "flagged at 10% false alarms": pp > np.quantile(ref, 0.9), "flagged at 1% false alarms": pp > np.quantile(ref, 0.99)})
 res = pd.DataFrame(out)
 display(res.round(3))
+
+# the flagged window as a clip, with probe B's score burnt in
+pb = res[(res.probe == res.probe.unique()[-1]) & (res.window == "20-25 s")]["P(fake)"]
+fr20, gfps20 = reel_frames(20, 25, step=6, width=200)
+lab = f"20-25 s  P(fake) {float(pb.iloc[0]):.2f}" if len(pb) else "20-25 s"
+fr20 = np.stack([cv2.putText(f.copy(), lab, (6, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 60, 60), 2) for f in fr20])
+display(viz.gif(fr20, OUT / "window_20_25.gif", fps=gfps20, width=200, max_frames=len(fr20)))
 
 fig, ax = plt.subplots(figsize=(8, 3.2))
 for k, (name, d) in enumerate(res.groupby("probe", sort=False)):
