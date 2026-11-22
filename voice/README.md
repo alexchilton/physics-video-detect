@@ -10,12 +10,15 @@ How much of a voice-deepfake benchmark is about the voices, and how much is abou
 | [`02_replay_vs_synthetic`](notebooks/02_replay_vs_synthetic.ipynb) | ASVspoof 2019 PA (replayed speech in simulated rooms): half the files "do not open" and why, the silence shortcut re-measured, the 3x3 replay-attack grid, transfer between synthetic and replayed spoofs | CPU, about 20 min (features about 10 min) |
 | [`03_audioseal_attack_lab`](notebooks/03_audioseal_attack_lab.ipynb) | watermarking instead of detection: a 16-bit toy, Meta's AudioSeal (per-sample localisation), false alarms with exact intervals, 19 attacks mapped against audio damage, presence vs message | CPU, about 45 min (attack table cached) |
 | [`04_audio_laundering`](notebooks/04_audio_laundering.ipynb) | twelve channels (MP3, AAC, Opus, phone, low-pass, noise, EnCodec) on three detectors trained on clean audio: EER, false alarms and misses at the clean threshold, and an attacker who pads only the fakes with silence | CPU, about 40 min (cached after the first run) |
+| [`05_in_the_wild`](notebooks/05_in_the_wild.ipynb) | reproduction of Müller et al. (Interspeech 2022): the voice 01 detectors, trained on ASVspoof 2019 LA, scored on In-the-Wild (online fakes of public figures); the silence shortcut there; the same features trained in the wild, speaker-disjoint | CPU, about 5 min (features cached after the first run, ~1 min) |
 
 ## Data
 
 ASVspoof 2019 LA (Edinburgh DataShare, ODC-By; 7.64 GB): 121,461 FLAC files.
 Train and dev use attacks A01-A06 and 20 speakers each; eval uses attacks A07-A19 (A16 = A04, A19 = A06) and 67 other speakers. 90% of every partition is spoofed.
 Download: `curl -L -o data/asvspoof/LA.zip https://datashare.ed.ac.uk/server/api/core/bitstreams/a9f87c35-f055-4015-80e2-2fdff0d46269/content`, then extract into `data/asvspoof/`.
+
+In-the-Wild (Müller et al. 2022, Fraunhofer AISEC, public, no form; 8.16 GB zip, 31,779 WAV files, 16 kHz mono; voice 05): `curl -L -o data/in_the_wild/release_in_the_wild.zip https://owncloud.fraunhofer.de/index.php/s/JZgXh0JEAF0elxa/download`, then unzip in `data/in_the_wild/`.
 
 ## Results (notebook 01, run 2026-11-21)
 
@@ -113,3 +116,8 @@ Caveats: one AudioSeal checkpoint (2024 base); newer watermarks train against ne
 * **Silence ignores codecs, dies in noise:** EER 0.15 after every codec, 0.500 with 20 dB white noise (every real file flagged).
 * **Padding only the fakes with 0.5 s of silence:** silence detector misses 100% of fakes; LFCC raw 0.158 -> 0.282; LFCC trimmed unchanged (0.248 -> 0.250).
 
+## Measured in notebook 05 (In-the-Wild, 31,779 files, 54 speakers, 2026-11-22)
+
+* **The silence shortcut reverses:** leading silence, real vs fake median 0.74 vs 0.04 s on LA eval, 0.00 vs 0.23 s in the wild.
+* **Trained on LA, tested in the wild:** EER silence 0.273 -> 0.439, LFCC raw 0.171 -> 0.575, LFCC trimmed 0.265 -> 0.500.
+* **Trained in the wild, other speakers:** LFCC raw EER 0.072, trimmed 0.067 (AUC 0.97); possibly helped by shared recording sources within a speaker's fakes (not checked).

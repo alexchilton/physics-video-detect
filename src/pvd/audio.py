@@ -187,3 +187,28 @@ def features(part: str, n_jobs: int = 4, scenario: str = "LA") -> tuple[pd.DataF
     np.save(f_raw, np.stack([r[1] for r in res]).astype(np.float32))
     np.save(f_trim, np.stack([r[2] for r in res]).astype(np.float32))
     return tab, np.load(f_raw), np.load(f_trim)
+
+
+# ----------------------------------------------------------------- In-the-Wild (Müller et al. 2022)
+ITW = C.DATA / "in_the_wild" / "release_in_the_wild"
+
+
+def in_the_wild_features(n_jobs: int = 4) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
+    """meta.csv (file, speaker, label 1 = spoof) + the same silence columns and LFCC statistics as `features`.
+    Cached under data/in_the_wild/features/. CPU only."""
+    out = C.DATA / "in_the_wild" / "features"
+    f_tab, f_raw, f_trim = out / "itw.csv", out / "itw_lfcc_raw.npy", out / "itw_lfcc_trim.npy"
+    if f_tab.exists():
+        return pd.read_csv(f_tab, keep_default_na=False), np.load(f_raw), np.load(f_trim)
+    from concurrent.futures import ProcessPoolExecutor
+    df = pd.read_csv(ITW / "meta.csv")
+    df["label"] = (df.label == "spoof").astype(int)
+    df["path"] = [str(ITW / f) for f in df.file]
+    with ProcessPoolExecutor(n_jobs) as ex:
+        res = list(ex.map(_one, df.path, chunksize=256))
+    tab = pd.concat([df.reset_index(drop=True), pd.DataFrame([r[0] for r in res])], axis=1)
+    out.mkdir(parents=True, exist_ok=True)
+    tab.to_csv(f_tab, index=False)
+    np.save(f_raw, np.stack([r[1] for r in res]).astype(np.float32))
+    np.save(f_trim, np.stack([r[2] for r in res]).astype(np.float32))
+    return tab, np.load(f_raw), np.load(f_trim)
