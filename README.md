@@ -156,6 +156,7 @@ Moura, Daniel C., and Zvitia, Orly. "Nexar Collison Dataset." Hugging Face, 2025
 | [`av/`](av/README.md) | audio-visual fakes: LAV-DF, a few words replaced in audio, mouth or both; lip-sync from scratch | clip length alone gives AUC 0.63; re-rendered mouths are *too well* synced to new audio (0.60 vs 0.14), so a "low sync = fake" rule misses them |
 | [`provenance/`](provenance/README.md) | content credentials (C2PA): sign, tamper, re-save, strip | one flipped bit gives "Invalid", but a re-save, a screenshot or a 10-line strip gives "no credential": a missing credential proves nothing |
 | [`attacks/`](attacks/README.md) | adversarial noise: an invisible pixel change that flips a detector; reproductions of the classic attack papers | a change of 1 grey level of 255 flips 100% of the DFDC winner's fakes to "real"; random noise of the same size flips 0% |
+| [`wild/`](wild/README.md) | single clips from the internet, one at a time: a Facebook "wild haggis" reel | the detector flags only the last 5 s (96th percentile of real clips); the evidence leans AI but is not conclusive |
 | [`industry/`](industry/README.md) | detectors as decisions: base rates, false alarms a bank can live with, costs against a call-back | the voice detector with AUC 0.91 catches 29% of fakes at a 0.01% false-alarm rate; 0.01% needs about 30,000 clean real examples to claim |
 
 The ranked list of further topics (voice, video, image, watermarking, provenance, the industry) is in `docs/tutorial_ideas_fable_2026-11-21.md`.
