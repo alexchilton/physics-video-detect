@@ -13,6 +13,7 @@ These notebooks measure how small that change can be for the detectors in this r
 | [`03_mouse_to_obama`](notebooks/03_mouse_to_obama.ipynb) | a targeted attack as a demo: a hand-drawn cartoon mouse that CLIP zero-shot calls "Barack Obama"; random noise, JPEG, another target, a second CLIP model | MPS, about 3 min |
 | [`04_survive_upload`](notebooks/04_survive_upload.ipynb) | does the change survive an upload? Plain PGD vs EOT through random JPEG (Athalye 2018, BPDA gradient; Hussain 2021), tested on JPEG and on H.264 CRF 23/28, which the attack never saw | MPS, about 25 min (full) |
 | [`05_fgsm_linear`](notebooks/05_fgsm_linear.ipynb) | reproduction of Goodfellow et al. (ICLR 2015): FGSM on four ImageNet models (ResNet-50, ConvNeXt-T, EfficientNet-B0, ViT-B/16), transfer, how linear the networks are locally, and the dimension argument tested exactly on a linear model (CIFAR-10) | MPS, about 15 min (full) |
+| [`07_attack_world_model`](notebooks/07_attack_world_model.ipynb) | PGD through the V-JEPA 2 ViT-g encoder and its linear probe (SVD matched fakes); does the change transfer to the flow-physics detector? Controls: random noise, cached vs recomputed scores | MPS, about 70 min (full, 8 clips × 2 budgets) |
 
 ## Measured in notebook 01 (full run, 2026-11-21)
 
@@ -50,6 +51,11 @@ These notebooks measure how small that change can be for the detectors in this r
 * **Transfer is partial:** an ε = 4 image made on one model leaves the others at 0.69-0.88.
 * **"Too linear" holds for the ViT (real loss rise 0.2-0.7 of the linear prediction), not for ResNet-50 (12-34 times):** an over-confident model has a near-zero gradient that hides its slope.
 * **The dimension argument, exactly:** on a linear pixel model, the ε that flips the median image falls from 20.6 grey levels (192 inputs) to 3.0 (49,152 inputs, upscaled, no new information) at the same accuracy.
+
+## Measured in notebook 07 (full run, 2026-11-22; 8 SVD fakes from held-out scenes; a demonstration, not a rate)
+
+* **PGD at ε = 2 through V-JEPA:** the probe flags 0 of 8 fakes, from 8 of 8 clean (threshold: 90th percentile of held-out real takes). Random ±2 noise: 7 of 8 still flagged.
+* **No transfer to flow physics:** 6 of 8 flagged clean, 5 of 8 after ε = 2, 8 of 8 after ε = 8; the ε = 8 change makes the clips look more fake to the physics detector.
 
 ## Data and terms
 
