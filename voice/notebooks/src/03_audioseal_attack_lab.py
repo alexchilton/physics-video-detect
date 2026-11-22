@@ -5,8 +5,6 @@
 # The industry's other answer is **watermarking**: the company that makes the voice hides a signature in it, and anyone with the detector can check for it later.
 # Meta's **AudioSeal** (ICML 2024, MIT licence) is the open reference: an inaudible mark, a 16-bit message, and a detector that scores *every sample*, so it can say which second of a clip was generated.
 #
-# ![watermark vs detection](../docs/diagrams/watermark_vs_detection.png)
-#
 # | section | question |
 # |---|---|
 # | 0 | Data, and loading other people's models safely |
@@ -38,6 +36,9 @@ C.seed_everything()
 OUT = C.OUTPUTS / "voice03"; OUT.mkdir(parents=True, exist_ok=True)
 REAL_C, FAKE_C = viz.REAL_C, viz.FAKE_C
 rng = np.random.default_rng(0)
+
+from IPython.display import Image as IPImage
+display(IPImage(filename=str(C.ROOT / "voice/docs/diagrams/watermark_vs_detection.png")))   # an output, so GitHub shows it (a markdown link does not render in a private repo)
 
 # %% [markdown]
 # ## 0 · Data, and loading the model safely

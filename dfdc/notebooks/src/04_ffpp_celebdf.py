@@ -120,10 +120,12 @@ plt.tight_layout(); plt.savefig(OUT / "difference_maps.png", dpi=120); plt.show(
 # %% [markdown]
 # ## 1b · One person, five fakes
 #
-# ![FF++ method families](../docs/diagrams/ffpp_methods.png)
-#
 # The same frame of **one** FF++ target video: the original and the five fakes made from it (all with the same source video B), each cropped with the original's face box.
 # Row 2 is |fake − original|: bright = changed. This person is a YouTube presenter from FF++, shown once for teaching under the dataset's research terms; no other real faces appear in this notebook.
+
+# %%
+from IPython.display import Image as IPImage
+display(IPImage(filename=str(C.ROOT / "dfdc/docs/diagrams/ffpp_methods.png")))   # an output, so GitHub shows it
 
 # %%
 EX_IDX = list(range(0, 192, 12))           # 16 frames, about 6 s at 30 fps
