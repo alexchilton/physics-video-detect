@@ -1,0 +1,182 @@
+{
+ "0002": {
+  "switch_frame": "0002_switch-frames_anyFPS_perspective-center_trimmed-ball-and-block-fall.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1102.9
+ },
+ "0005": {
+  "switch_frame": "0005_switch-frames_anyFPS_perspective-center_trimmed-ball-behind-rotating-paper.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1126.6
+ },
+ "0008": {
+  "switch_frame": "0008_switch-frames_anyFPS_perspective-center_trimmed-ball-hits-duck.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1027.0
+ },
+ "0011": {
+  "switch_frame": "0011_switch-frames_anyFPS_perspective-center_trimmed-ball-hits-nothing.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1365.0
+ },
+ "0014": {
+  "switch_frame": "0014_switch-frames_anyFPS_perspective-center_trimmed-ball-in-basket.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1009.7
+ },
+ "0017": {
+  "switch_frame": "0017_switch-frames_anyFPS_perspective-center_trimmed-ball-in-sand.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 914.8
+ },
+ "0047": {
+  "switch_frame": "0047_switch-frames_anyFPS_perspective-center_trimmed-domino-in-juice.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 945.4
+ },
+ "0065": {
+  "switch_frame": "0065_switch-frames_anyFPS_perspective-center_trimmed-fill-glass-red-drink.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1039.2
+ },
+ "0071": {
+  "switch_frame": "0071_switch-frames_anyFPS_perspective-center_trimmed-juice-in-water.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1319.4
+ },
+ "0092": {
+  "switch_frame": "0092_switch-frames_anyFPS_perspective-center_trimmed-lit-candle.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1337.9
+ },
+ "0110": {
+  "switch_frame": "0110_switch-frames_anyFPS_perspective-center_trimmed-match.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1324.8
+ },
+ "0068": {
+  "switch_frame": "0068_switch-frames_anyFPS_perspective-center_trimmed-glass-stays-same.jpg",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "frames": 25,
+  "fps": 8,
+  "motion_bucket_id": 127,
+  "noise_aug_strength": 0.02,
+  "seed": 0,
+  "size": [
+   1024,
+   576
+  ],
+  "device": "mps",
+  "seconds": 1072.5
+ }
+}
