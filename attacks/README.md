@@ -14,6 +14,7 @@ These notebooks measure how small that change can be for the detectors in this r
 | [`04_survive_upload`](notebooks/04_survive_upload.ipynb) | does the change survive an upload? Plain PGD vs EOT through random JPEG (Athalye 2018, BPDA gradient; Hussain 2021), tested on JPEG and on H.264 CRF 23/28, which the attack never saw | MPS, about 25 min (full) |
 | [`05_fgsm_linear`](notebooks/05_fgsm_linear.ipynb) | reproduction of Goodfellow et al. (ICLR 2015): FGSM on four ImageNet models (ResNet-50, ConvNeXt-T, EfficientNet-B0, ViT-B/16), transfer, how linear the networks are locally, and the dimension argument tested exactly on a linear model (CIFAR-10) | MPS, about 15 min (full) |
 | [`07_attack_world_model`](notebooks/07_attack_world_model.ipynb) | PGD through the V-JEPA 2 ViT-g encoder and its linear probe (SVD matched fakes); does the change transfer to the flow-physics detector? Controls: random noise, cached vs recomputed scores | MPS, about 70 min (full, 8 clips × 2 budgets) |
+| [`08_bpda_physics`](notebooks/08_bpda_physics.ipynb) | BPDA (Athalye et al. 2018) against the flow-physics detector, which has no gradient: a differentiable stand-in for RAFT, the motion mask and the 12 statistics; transfer to V-JEPA | MPS, about 22 min (full) |
 
 ## Measured in notebook 01 (full run, 2026-11-21)
 
@@ -56,6 +57,11 @@ These notebooks measure how small that change can be for the detectors in this r
 
 * **PGD at ε = 2 through V-JEPA:** the probe flags 0 of 8 fakes, from 8 of 8 clean (threshold: 90th percentile of held-out real takes). Random ±2 noise: 7 of 8 still flagged.
 * **No transfer to flow physics:** 6 of 8 flagged clean, 5 of 8 after ε = 2, 8 of 8 after ε = 8; the ε = 8 change makes the clips look more fake to the physics detector.
+
+## Measured in notebook 08 (full run, 2026-11-22; 12 SVD fakes from held-out scenes; a demonstration, not a rate)
+
+* **BPDA at ε = 4 on flow physics:** 9 of 12 fakes flagged clean, 2 of 12 after the attack (random ±4 noise: 10 of 12). The same 2 of 12 stay flagged up to ε = 32.
+* **No transfer to V-JEPA:** 12 of 12 still flagged at every budget; its median P(fake) rises from 0.029 to 0.598 at ε = 32.
 
 ## Data and terms
 
