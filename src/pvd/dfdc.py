@@ -225,10 +225,12 @@ def log_loss(y, p, eps: float = 1e-15) -> float:
 WINNER_URL = ("https://github.com/selimsef/dfdc_deepfake_challenge/releases/download/0.0.1/"
               "final_111_DeepFakeClassifier_tf_efficientnet_b7_ns_0_36")       # MIT licence, 1 of the 7 seeds
 WINNER_FILE = ROOT / "models" / "final_111_b7"
+WINNER_SEEDS = {"111": "final_111_DeepFakeClassifier_tf_efficientnet_b7_ns_0_36",      # the release holds 7 checkpoints (5 seeds);
+                "555": "final_555_DeepFakeClassifier_tf_efficientnet_b7_ns_0_19"}      # the winning submission averaged all 7
 
 
-def load_winner(device=None):
-    """Seferbekov's EfficientNet-B7 (seed 111), loaded WITHOUT running arbitrary pickle code.
+def load_winner(device=None, seed: str = "111"):
+    """Seferbekov's EfficientNet-B7 (seed 111 by default; 555 also listed), loaded WITHOUT running arbitrary pickle code.
 
     The checkpoint is an old-format pickle. Its opcodes reference only tensors, storages, an
     OrderedDict and one numpy float (the saved validation BCE), checked with pickletools on
@@ -240,12 +242,14 @@ def load_winner(device=None):
     import timm
     import torch
     from numpy._core.multiarray import scalar
-    if not WINNER_FILE.exists():
+    url = WINNER_URL.rsplit("/", 1)[0] + "/" + WINNER_SEEDS[seed]
+    path = WINNER_FILE if seed == "111" else ROOT / "models" / f"final_{seed}_b7"
+    if not path.exists():
         import urllib.request
-        WINNER_FILE.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(WINNER_URL, WINNER_FILE)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(url, path)
     with torch.serialization.safe_globals([(scalar, "numpy.core.multiarray.scalar"), np.dtype, type(np.dtype("float64"))]):
-        ck = torch.load(WINNER_FILE, map_location="cpu", weights_only=True)
+        ck = torch.load(path, map_location="cpu", weights_only=True)
     sd = {re.sub(r"^module\.", "", k): v for k, v in ck["state_dict"].items()}
 
     class Winner(torch.nn.Module):
