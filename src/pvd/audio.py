@@ -212,3 +212,60 @@ def in_the_wild_features(n_jobs: int = 4) -> tuple[pd.DataFrame, np.ndarray, np.
     np.save(f_raw, np.stack([r[1] for r in res]).astype(np.float32))
     np.save(f_trim, np.stack([r[2] for r in res]).astype(np.float32))
     return tab, np.load(f_raw), np.load(f_trim)
+
+
+# ----------------------------------------------------------------- WaveFake (Frank & Schönherr 2021) + LJSpeech
+WAVEFAKE = C.DATA / "wavefake"
+LJSPEECH = C.DATA / "ljspeech" / "LJSpeech-1.1" / "wavs"
+VOCODERS = ["melgan", "melgan_large", "full_band_melgan", "multi_band_melgan", "parallel_wavegan", "waveglow", "hifiGAN"]
+
+
+def load_resampled(path: str | Path) -> np.ndarray:
+    """Mono float32 at 16 kHz from any WAV rate (LJSpeech and WaveFake are 22,050 Hz): polyphase resampling."""
+    import soundfile as sf
+    from math import gcd
+    from scipy.signal import resample_poly
+    x, sr = sf.read(str(path), dtype="float32")
+    if x.ndim > 1:
+        x = x.mean(1)
+    if sr != SR:
+        g = gcd(SR, sr)
+        x = resample_poly(x, SR // g, sr // g).astype(np.float32)
+    return x
+
+
+def _one_resampled(path: str) -> tuple[dict, np.ndarray, np.ndarray]:
+    x = load_resampled(path)
+    row = {}
+    for t in THRESHOLDS:
+        s = silence(x, t)
+        row |= {f"lead_s@{int(t)}": s["lead_s"], f"trail_s@{int(t)}": s["trail_s"]}
+    row["dur_s"] = len(x) / SR
+    xt = trim(x, -40.0)
+    row["speech_s"] = len(xt) / SR
+    return row, lfcc_stats(x), lfcc_stats(xt)
+
+
+def wavefake_features(n_jobs: int = 4) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
+    """The utterances in data/wavefake/subset_ids.txt: the LJSpeech original (label 0, vocoder 'real') and its copy by
+    each of the seven LJSpeech vocoders (label 1). Same silence columns and LFCC statistics as `features`.
+    Cached under data/wavefake/features/. CPU only."""
+    out = WAVEFAKE / "features"
+    f_tab, f_raw, f_trim = out / "wf.csv", out / "wf_lfcc_raw.npy", out / "wf_lfcc_trim.npy"
+    if f_tab.exists():
+        return pd.read_csv(f_tab, keep_default_na=False), np.load(f_raw), np.load(f_trim)
+    from concurrent.futures import ProcessPoolExecutor
+    ids = (WAVEFAKE / "subset_ids.txt").read_text().split()
+    rows = [{"utt": u, "vocoder": "real", "label": 0, "path": str(LJSPEECH / f"{u}.wav")} for u in ids]
+    suffix = {"waveglow": ".wav", "hifiGAN": "_generated.wav"}          # the archive names files differently per vocoder; the rest use _gen.wav
+    rows += [{"utt": u, "vocoder": v, "label": 1, "path": str(WAVEFAKE / "generated_audio" / f"ljspeech_{v}" / f"{u}{suffix.get(v, '_gen.wav')}")}
+             for v in VOCODERS for u in ids]
+    df = pd.DataFrame(rows)
+    with ProcessPoolExecutor(n_jobs) as ex:
+        res = list(ex.map(_one_resampled, df.path, chunksize=128))
+    tab = pd.concat([df.reset_index(drop=True), pd.DataFrame([r[0] for r in res])], axis=1)
+    out.mkdir(parents=True, exist_ok=True)
+    tab.to_csv(f_tab, index=False)
+    np.save(f_raw, np.stack([r[1] for r in res]).astype(np.float32))
+    np.save(f_trim, np.stack([r[2] for r in res]).astype(np.float32))
+    return tab, np.load(f_raw), np.load(f_trim)

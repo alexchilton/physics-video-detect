@@ -11,6 +11,7 @@ How much of a voice-deepfake benchmark is about the voices, and how much is abou
 | [`03_audioseal_attack_lab`](notebooks/03_audioseal_attack_lab.ipynb) | watermarking instead of detection: a 16-bit toy, Meta's AudioSeal (per-sample localisation), false alarms with exact intervals, 19 attacks mapped against audio damage, presence vs message | CPU, about 45 min (attack table cached) |
 | [`04_audio_laundering`](notebooks/04_audio_laundering.ipynb) | twelve channels (MP3, AAC, Opus, phone, low-pass, noise, EnCodec) on three detectors trained on clean audio: EER, false alarms and misses at the clean threshold, and an attacker who pads only the fakes with silence | CPU, about 40 min (cached after the first run) |
 | [`05_in_the_wild`](notebooks/05_in_the_wild.ipynb) | reproduction of Müller et al. (Interspeech 2022): the voice 01 detectors, trained on ASVspoof 2019 LA, scored on In-the-Wild (online fakes of public figures); the silence shortcut there; the same features trained in the wild, speaker-disjoint | CPU, about 5 min (features cached after the first run, ~1 min) |
+| [`06_wavefake`](notebooks/06_wavefake.ipynb) | WaveFake (Frank & Schönherr 2021): 2,000 LJSpeech sentences, real and re-voiced by seven vocoders; silence per pair, the ASVspoof detectors per vocoder, leave one vocoder out split by sentence | CPU, about 2 min (first run caches features) |
 
 ## Data
 
@@ -19,6 +20,8 @@ Train and dev use attacks A01-A06 and 20 speakers each; eval uses attacks A07-A1
 Download: `curl -L -o data/asvspoof/LA.zip https://datashare.ed.ac.uk/server/api/core/bitstreams/a9f87c35-f055-4015-80e2-2fdff0d46269/content`, then extract into `data/asvspoof/`.
 
 In-the-Wild (Müller et al. 2022, Fraunhofer AISEC, public, no form; 8.16 GB zip, 31,779 WAV files, 16 kHz mono; voice 05): `curl -L -o data/in_the_wild/release_in_the_wild.zip https://owncloud.fraunhofer.de/index.php/s/JZgXh0JEAF0elxa/download`, then unzip in `data/in_the_wild/`.
+
+WaveFake (Zenodo 5642694, CC BY-SA 4.0, no form; 28.92 GB zip; voice 06) and LJSpeech 1.1 (public domain, 2.75 GB): `curl -L -o data/wavefake/generated_audio.zip 'https://zenodo.org/records/5642694/files/generated_audio.zip?download=1'` and `curl -L -o data/ljspeech/LJSpeech-1.1.tar.bz2 https://data.keithito.com/data/speech/LJSpeech-1.1.tar.bz2`. Voice 06 uses 2,000 sentences (`data/wavefake/subset_ids.txt`, every sixth LJSpeech file) and extracts only their copies; file names differ per vocoder (`_gen.wav`, `_generated.wav` for HiFi-GAN, plain `.wav` for WaveGlow).
 
 ## Results (notebook 01, run 2026-11-21)
 
@@ -121,3 +124,9 @@ Caveats: one AudioSeal checkpoint (2024 base); newer watermarks train against ne
 * **The silence shortcut reverses:** leading silence, real vs fake median 0.74 vs 0.04 s on LA eval, 0.00 vs 0.23 s in the wild.
 * **Trained on LA, tested in the wild:** EER silence 0.273 -> 0.439, LFCC raw 0.171 -> 0.575, LFCC trimmed 0.265 -> 0.500.
 * **Trained in the wild, other speakers:** LFCC raw EER 0.072, trimmed 0.067 (AUC 0.97); possibly helped by shared recording sources within a speaker's fakes (not checked).
+
+## Measured in notebook 06 (WaveFake, 2,000 sentences x 8 versions, 2026-11-22)
+
+* **Silence carries no information:** a copy's leading silence equals its original's (median difference 0.00 s); the ASVspoof silence detector is at chance (EER 0.497-0.503).
+* **ASVspoof-trained LFCC:** EER 0.303-0.491 per vocoder (LA eval: 0.171); multi-band MelGAN at chance.
+* **Trained on WaveFake, leave one vocoder out:** LFCC EER 0.005-0.065 on the unseen vocoder (seen: 0.005-0.058). One reader only.
