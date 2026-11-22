@@ -14,7 +14,18 @@ To do (audit 2026-11-22 23:05, picture counts include charts):
 - markdown image links (blank): dfdc 04, voice 03.
 - thin: attacks 08 (0), attacks 09, dfdc 06, notebooks 06 (1 each); attacks 01/04/06/07/10, images 02/03, voice 02/04/06 (2 each); wild 01 haggis (no GIF of the reel).
 - CPU-only first (voice, images, wild, the two link fixes); attacks need MPS (busy with hotosm H33 until ~06:00 on 2026-11-23).
-Data: all of data/ is on Drive or in git (docs/data_manifest.md); the local copy goes once this pass is done.
+Data: all of data/ is on Drive or in git (docs/data_manifest.md). Alex 2026-11-23 00:20: delete AS WE GO, each dataset as soon as its last notebook in this pass is pushed.
+Deleted 2026-11-23 00:26 (each matched its Drive copy): lavdf/, in_the_wild/ (features kept, in git), raw/nexar, raw/ucf_crime, wavefake/generated_audio.zip (extracted copy kept for voice 06). Free went 18 -> 101 GiB.
+synthbuster.zip was deleted too and restored from Drive (images 03 reads the zip directly; check the NOTEBOOK, not only src/pvd, before deleting).
+Delete next, after the notebook named is executed and pushed:
+- celebdf/ (9.5 GB): after dfdc 04.
+- ljspeech/, wavefake/generated_audio/ (keep wavefake/features, subset_ids.txt): after voice 06.
+- asvspoof/ LA+PA audio (keep asvspoof/features until _derived is checked): after voice 02, 04, 06 and attacks 03.
+- synthbuster.zip: after images 03.
+- genimage/: after images 02, 03 and attacks 01, 02, 05, 06.
+- ffpp/, dfdc/, cifar10/, weights/: after dfdc 06 and attacks 01, 04, 09, 10.
+- raw/physics_iq, clips/: after attacks 07, 08.
+- Last: the whole local repo, once cache -> _derived/cache is checked with 0 differences and git status is clean and pushed.
 
 ## 1 · What is finished and pushed
 
