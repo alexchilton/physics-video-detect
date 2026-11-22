@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Attacks 09 · The one-pixel attack (Su et al. 2019), and why it fails on a face crop
+# # Attacks 09 · The one-pixel attack (Su et al. 2019), and whether it works on a face crop
 #
 # **The paper.** J. Su, D. V. Vargas, K. Sakurai, "One Pixel Attack for Fooling Deep Neural Networks", IEEE Transactions on Evolutionary Computation 2019 ([arXiv 1710.08864](https://arxiv.org/abs/1710.08864)).
 # Change **one** pixel, to any colour, at any place. No gradient is needed: **differential evolution** (a population of candidate (x, y, r, g, b) changes, mixed and selected by the model's own output) finds the pixel.

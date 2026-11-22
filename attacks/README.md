@@ -86,7 +86,7 @@ These notebooks measure how small that change can be for the detectors in this r
 ImageNet models: timm `resnet50.a1_in1k`, `convnext_tiny.fb_in1k`, `efficientnet_b0.ra_in1k`, `vit_base_patch16_224.augreg2_in21k_ft_in1k` (safetensors). CIFAR-10: the binary release (`cifar-10-binary.tar.gz`, MD5 c32a1d4ab5d03f1284b67883e8d87530) in `data/cifar10/`, read with numpy, no pickle.
 
 FF++ (Deepfakes c23 and originals) and Tiny GenImage, as in `dfdc/` and `images/`. No face crop is displayed; only a generated GenImage picture is shown.
-DFDC winner weights: Selim Seferbekov's released checkpoint (seed 111), loaded with `torch.load(weights_only=True)` and an allow-list.
+DFDC winner weights: Selim Seferbekov's released checkpoints, seed 111 (attacks 01, 09, 10) and seed 555 (attacks 10), loaded with `torch.load(weights_only=True)` and an allow-list.
 Wang et al. (CNNDetection) weights: `blur_jpg_prob0.5.pth` and `blur_jpg_prob0.1.pth` from the authors' links, in `data/weights/cnndetection/`; they hold only tensors, an optimiser state and a step count, and load with `weights_only=True`.
 
 ## Running it

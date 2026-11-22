@@ -1,7 +1,7 @@
 # %% [markdown]
 # # Attacks 10 · The winner's sibling: does a change made on one checkpoint fool the next?
 #
-# **The question.** The DFDC winner published seven checkpoints of the same EfficientNet-B7, trained with different random seeds, and averaged them in the winning submission.
+# **The question.** The DFDC winner published seven checkpoints of the same EfficientNet-B7 (from five random seeds; seeds 777 and 888 have two each), and averaged them in the winning submission.
 # Attacks 01 fooled one of them (seed 111) at one grey level. An attacker who has seed 111 and faces a platform running seed 555, or the average of both: do they need anything more?
 # Attacks 02 asked the same question for Wang et al.'s ResNet-50 and found that a sibling checkpoint transfers almost everything (AUC 0.34 at one grey level), while a model trained by someone else transfers nothing.
 #

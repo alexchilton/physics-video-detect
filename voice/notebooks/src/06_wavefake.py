@@ -72,7 +72,7 @@ display(sil.round(3))
 # ## 2 · The ASVspoof-trained detectors, per vocoder
 #
 # The three detectors of voice 01, fitted on ASVspoof 2019 LA train and unchanged: silence + duration, LFCC raw, LFCC trimmed.
-# For each vocoder: EER of real LJSpeech vs that vocoder's copies (50% = chance; above 50% = backwards). One reader, so no bootstrap over speakers; the CI is over sentences.
+# For each vocoder: EER of real LJSpeech vs that vocoder's copies (50% = chance; above 50% = backwards). One reader, so no bootstrap over speakers; no CI is computed here.
 
 # %%
 la = {p: A.features(p) for p in ["train", "eval"]}
@@ -144,7 +144,7 @@ plt.tight_layout(); plt.savefig(OUT / "lovo.png", dpi=120); plt.show()
 #
 # 1. **A vocoder copy keeps the real pauses, so the silence shortcut is gone.** The median difference in leading silence between a copy and its own original is 0.00 s for all seven vocoders, and durations differ by 5-7 ms (one analysis hop). The ASVspoof-trained silence detector scores EER 0.497-0.503: chance. Trailing silence keeps a little information (AUC 0.61-0.64; see lesson 5).
 # 2. **Benchmark-trained LFCC transfers partly.** EER 0.303-0.491 per vocoder (raw), against 0.171 on LA eval. Multi-band MelGAN is at chance (0.491); Parallel WaveGAN is the easiest (0.303).
-# 3. **Trained on WaveFake, LFCC finds every vocoder, even unseen ones.** Leave one vocoder out, split by sentence: EER 0.005-0.065 (raw) on the held-out vocoder, against 0.005-0.058 when it was seen. Novelty costs at most 0.015 here.
+# 3. **Trained on WaveFake, LFCC finds every vocoder, even unseen ones.** Leave one vocoder out, split by sentence: EER 0.005-0.065 (raw) on the held-out vocoder, against 0.005-0.058 when it was seen. Novelty costs at most 0.015 here. Caveat: four of the seven vocoders are MelGAN variants, so a held-out MelGAN has close siblings in training; WaveGlow (0.048 unseen) and HiFi-GAN (0.065) are the fairer unseen cases.
 # 4. **Why this is easier than In-the-Wild (voice 05, EER 0.575 from the benchmark):** one reader, one microphone, and every fake made from a real recording of that reader. The real class is a single, narrow distribution, so "not LJSpeech's own recording chain" is learnable. HYPOTHESIS: a detector trained this way learns the recording chain of LJSpeech as much as the vocoder; a second reader would test it.
 # 5. **The silence + duration detector trained on WaveFake (EER 0.40-0.42, HiFi-GAN 0.57) picks up only the 5 ms of padding and a slightly longer trailing silence the vocoders add.** It is not a useful detector, and its HiFi-GAN score above 0.5 shows the padding goes the other way for that vocoder.
 # 6. **Resampling caveat:** everything was scored at 16 kHz to match the ASVspoof models, so vocoder traces above 8 kHz were thrown away. The in-domain EERs are already low without them.

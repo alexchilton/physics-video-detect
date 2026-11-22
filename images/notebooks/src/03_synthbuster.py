@@ -1,8 +1,8 @@
 # %% [markdown]
-# # Images 03 · Synthbuster: nine newer generators against two detectors trained on older ones
+# # Images 03 · Synthbuster: nine generators, most of them newer, against two detectors trained on older ones
 #
 # **The situation.** Images 01 trained a detector (a linear probe on frozen CLIP features, the UnivFD recipe) on GenImage, whose generators date from 2019-2022.
-# Since then: DALL·E 3, Midjourney v5, Adobe Firefly, Stable Diffusion XL. Does a detector trained on the old ones catch the new ones?
+# Since then: DALL·E 3, Midjourney v5, Adobe Firefly, Stable Diffusion XL. (Synthbuster also has GLIDE and SD 1.3/1.4, of the same age and family as GenImage's own GLIDE and SD 1.5.) Does a detector trained on the old ones catch the new ones?
 #
 # **The data.** Synthbuster (Q. Bammey, IEEE Open Journal of Signal Processing 2023, [Zenodo 10066460](https://zenodo.org/records/10066460), CC BY-NC-SA 4.0): 1,000 photorealistic images from each of 9 generators, prompted from descriptions of the RAISE-1k camera photos, with names of living people removed. No image was compressed or resampled.
 # The matching real photos (RAISE-1k) need a registration form, so they are not used here. The real side is **held-out ImageNet photos from GenImage** (never used in training).
