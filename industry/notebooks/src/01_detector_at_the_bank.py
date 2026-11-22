@@ -46,6 +46,15 @@ OUT = C.OUTPUTS / "industry01"; OUT.mkdir(parents=True, exist_ok=True)
 # | Deloitte: generative-AI-enabled fraud in the US rising from US$12.3 bn (2023) to US$40 bn (2027) | a **forecast**, not a measurement |
 #
 # None of these says how often a given call *is* a deepfake. That number, the **base rate**, decides everything below, and nobody publishes it. So we vary it.
+#
+# The setting as a picture: a call asking for a large transfer reaches the bank; a detector scores it; above a threshold the bank calls back on a number it already holds; then it pays or blocks.
+
+# %%
+from pvd import viz
+viz.pipeline_diagram([("caller", "voice or video call"), ("bank app", "audio / video stream"), ("detector", "score per call"),
+                      ("alarm?", "score > threshold"), ("call-back", "known number"), ("decision", "pay or block")],
+                     title="Where a deepfake detector sits in a bank's transfer check", width=2.2)
+plt.savefig(OUT / "call_flow.png", dpi=120, bbox_inches="tight"); plt.show()
 
 # %% [markdown]
 # ## 1 · Toy: "99% accurate" at a realistic base rate
@@ -63,6 +72,29 @@ def per_10k(prev, tpr, fpr, n=10_000):
 
 toy = pd.DataFrame([per_10k(p, 0.99, 0.01) for p in [0.1, 0.01, 0.001, 0.0001]])
 display(toy.round(4))
+
+# 10,000 calls as 10,000 dots: 1 fake (red, caught), the real calls the detector flags (orange), the rest (grey)
+rng_dots = np.random.default_rng(0)
+grid = np.zeros(10_000, int); fa = rng_dots.choice(np.arange(1, 10_000), int(round(9_999 * 0.01)), replace=False)
+grid[fa] = 1; grid[rng_dots.integers(10_000)] = 2
+fig, ax = plt.subplots(1, 2, figsize=(13, 5.2), gridspec_kw={"width_ratios": [1, 1.25]})
+cm = plt.matplotlib.colors.ListedColormap(["#e2e8f0", "tab:orange", "tab:red"])
+ax[0].imshow(grid.reshape(100, 100), cmap=cm, vmin=0, vmax=2, interpolation="nearest")
+fy, fx = divmod(int(np.flatnonzero(grid == 2)[0]), 100)
+ax[0].add_patch(plt.Circle((fx, fy), 4, fill=False, color="tab:red", lw=2)); ax[0].annotate("the fraud", (fx, fy), (fx + 8, fy - 10), color="tab:red", fontsize=10, arrowprops=dict(arrowstyle="->", color="tab:red"))
+ax[0].set(xticks=[], yticks=[], title=f"10,000 calls, 1 fake: the detector raises {len(fa) + 1} alarms\nred = the fake (caught), orange = real customers flagged")
+# the same numbers as a natural-frequency tree
+a = ax[1]; a.axis("off"); a.set(xlim=(0, 10), ylim=(0, 10))
+box = dict(boxstyle="round,pad=0.4", fc="white", ec="grey")
+for x, y, t, c in [(1, 5, "10,000 calls", "k"), (4.6, 8, "1 fake", "tab:red"), (4.6, 2, "9,999 real", "k"),
+                   (8.4, 9, "0.99 caught\n(alarm)", "tab:red"), (8.4, 7, "0.01 missed", "grey"),
+                   (8.4, 3, "100 flagged\n(false alarm)", "tab:orange"), (8.4, 1, "9,899 pass", "grey")]:
+    a.text(x, y, t, ha="center", va="center", color=c, fontsize=11, bbox=box)
+for (x0, y0), (x1, y1) in [((1.9, 5.3), (3.9, 7.8)), ((1.9, 4.7), (3.9, 2.2)), ((5.3, 8.2), (7.5, 8.9)), ((5.3, 7.8), (7.5, 7.1)),
+                           ((5.4, 2.2), (7.4, 2.9)), ((5.4, 1.8), (7.6, 1.1))]:
+    a.annotate("", (x1, y1), (x0, y0), arrowprops=dict(arrowstyle="->", color="grey"))
+a.set_title("The same as a tree: of 101 alarms, 1 is a fraud", fontsize=11)
+plt.tight_layout(); plt.savefig(OUT / "ten_thousand_calls.png", dpi=110); plt.show()
 
 prev = np.logspace(-5, -0.5, 200)
 fig, ax = plt.subplots(figsize=(9, 3.8))
@@ -111,6 +143,17 @@ for g in sub.group.unique():
     te = (sub.group == g).to_numpy()
     s_img[te] = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=5000)).fit(X[~te], sub.label[~te]).predict_proba(X[te])[:, 1]
 images = pd.DataFrame({"y": sub.label.to_numpy(), "s": s_img})
+
+# what the voice detector hears: one real and one synthetic eval utterance, with the detector's score
+from scipy.signal import spectrogram
+fig, ax = plt.subplots(1, 2, figsize=(13, 3.4), sharey=True)
+for a, lab, nm in [(ax[0], 0, "real (bona fide)"), (ax[1], 1, "synthetic")]:
+    i = int(np.flatnonzero((evt.label.to_numpy() == lab) & (evt.dur_s.to_numpy() > 3))[0])
+    x = A.load(evt.path.iloc[i]); f, t, S = spectrogram(x, 16000, nperseg=512, noverlap=384)
+    a.pcolormesh(t, f / 1000, 10 * np.log10(S + 1e-10), shading="auto", cmap="magma")
+    a.set(title=f"{nm}, {evt.file.iloc[i]}" + ("" if lab == 0 else f" (attack {evt.attack.iloc[i]})") + f": detector score {voice.s.iloc[i]:.2f}",
+          xlabel="seconds"); a.title.set_fontsize(9)
+ax[0].set_ylabel("kHz"); plt.tight_layout(); plt.savefig(OUT / "spectrograms.png", dpi=110); plt.show()
 
 rows = []
 for name, d in [("voice: LFCC, ASVspoof LA eval", voice), ("images: CLIP probe, GenImage", images)]:
@@ -223,9 +266,12 @@ ax.set(xscale="log", xlabel="detector false-positive rate at the chosen threshol
 
 # %% [markdown]
 # ## 5 · The threat model: where the fake enters
-#
-# ![remote identity attack surface](../docs/diagrams/remote_id_attacks.png)
-#
+
+# %%
+from IPython.display import Image as IPImage
+display(IPImage(filename=str(C.ROOT / "industry/docs/diagrams/remote_id_attacks.png")))   # an output, so GitHub shows it (a markdown link does not render in a private repo)
+
+# %% [markdown]
 # * A **presentation attack** shows the fake to a real sensor (a phone screen held up to the camera). Liveness checks look for screens, moiré and replay.
 # * An **injection attack** never touches a sensor: a virtual camera or audio driver feeds the generated stream straight into the app. Vendors of identity-check systems report a rising share of injection attacks; we have no data on it here.
 # * A deepfake detector sees only the media. The **procedural control** (call back on a number the bank already holds, a second approver, a limit) does not depend on the media at all, which is why section 4 costs it as the baseline.

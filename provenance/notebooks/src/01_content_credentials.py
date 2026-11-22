@@ -110,7 +110,7 @@ print(tf.groupby(["expected from name", "state"]).size().rename("files").to_stri
 # ## 3 · One picture, nine things people do to pictures
 #
 # Our "camera" signs a picture as a capture. Then we do to it what happens to pictures in real life, and ask the validator each time.
-# The picture is synthetic (drawn here), so no real person or photo is involved.
+# The pictures are scikit-image's public-domain sample photos (a cup of coffee, a cat): no person is shown.
 
 # %%
 chain, pkey = P.test_chain("Tutorial Camera")
@@ -120,10 +120,10 @@ editor = P.signer(chain2, pkey2)
 chain3, pkey3 = P.test_chain("Tutorial Image Generator")
 gen = P.signer(chain3, pkey3)
 
-yy, xx = np.mgrid[0:360, 0:540]
-pic = np.stack([(np.sin(xx / 23) * 60 + 120), (np.cos(yy / 17) * 60 + 120), ((xx + yy) % 180)], -1).astype(np.uint8)
+import skimage.data                                                            # public-domain sample photos, no people
+pic = np.asarray(Image.fromarray(skimage.data.coffee()).resize((540, 360)))     # the "camera" photo: a cup of coffee
 Image.fromarray(pic).save(WORK / "photo.jpg", quality=92)
-other = np.flipud(pic).copy(); other[100:200, 150:350] = [220, 40, 40]          # a different picture: flipped, with a red block
+other = np.asarray(Image.fromarray(skimage.data.chelsea()).resize((540, 360)))  # a different picture: a cat
 Image.fromarray(other).save(WORK / "other.jpg", quality=92)
 
 steps = {}
@@ -154,9 +154,40 @@ ops = pd.DataFrame([{"operation": k, **P.check(p), "manifest bytes": P.app11_byt
 display(ops)
 
 # %% [markdown]
+# **The nine pictures.** Each panel is the file after the operation, as any viewer would show it; the frame colour is the validator's answer
+# (green: valid credential, red: invalid, grey: no credential found). Most of them look the same to a person. The validator sees something else.
+
+# %%
+COLOUR = {"Valid": "tab:green", "Invalid": "tab:red"}
+
+
+def show_verdicts(items, table, title, ncols=3):
+    n = len(items); nrows = -(-n // ncols)
+    fig, axs = plt.subplots(nrows, ncols, figsize=(4 * ncols, 2.9 * nrows))
+    for ax in np.ravel(axs)[n:]:
+        ax.axis("off")
+    for ax, (k, p) in zip(np.ravel(axs), items):
+        try:
+            ax.imshow(np.asarray(Image.open(p).convert("RGB")))
+        except Exception as e:                                                   # a damaged file may not decode
+            ax.text(0.5, 0.5, f"cannot decode:\n{type(e).__name__}", ha="center", va="center", transform=ax.transAxes)
+        st = str(table.loc[k, "state"]); c = COLOUR.get(st, "grey")
+        ax.set_xticks([]); ax.set_yticks([])
+        for s in ax.spines.values():
+            s.set_color(c); s.set_linewidth(5)
+        ax.set_title(f"{k}\nvalidator: {st}", fontsize=9, color=c)
+    fig.suptitle(title, fontsize=11); plt.tight_layout()
+    return fig
+
+
+show_verdicts(list(steps.items()), ops, "One picture, nine everyday operations: what you see vs what the validator says")
+plt.savefig(OUT / "nine_operations.png", dpi=110); plt.show()
+
+# %% [markdown]
 # ### The same test for an AI image
 #
 # An image generator labels its output `trainedAlgorithmicMedia` (this is what OpenAI and Adobe Firefly do). Strip the credential, and compare with the stripped camera picture.
+# Here the cat picture plays the generator's output.
 
 # %%
 Image.fromarray(other).save(WORK / "ai_raw.jpg", quality=92)
@@ -166,6 +197,10 @@ cmp_ = pd.DataFrame([{"file": "AI image, as generated", **P.check(ai)}, {"file":
                      {"file": "camera picture, credential stripped", **P.check(WORK / "stripped.jpg")},
                      {"file": "camera picture, re-saved", **P.check(WORK / "resaved.jpg")}]).set_index("file")
 display(cmp_[["state", "codes", "source", "signer"]])
+show_verdicts([("AI image, as generated", ai), ("AI image, credential stripped", ai_stripped),
+               ("camera picture, credential stripped", WORK / "stripped.jpg")], cmp_,
+              "After stripping, the AI image and the camera photo look alike to the validator: no credential either way")
+plt.savefig(OUT / "ai_vs_camera_stripped.png", dpi=110); plt.show()
 same = np.array_equal(np.asarray(Image.open(ai_stripped)), np.asarray(Image.open(WORK / "ai_raw.jpg")))
 print(f"stripped AI image decodes to the same pixels as the unsigned original: {same}")
 
