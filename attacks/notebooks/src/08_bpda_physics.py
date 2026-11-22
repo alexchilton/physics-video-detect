@@ -151,7 +151,10 @@ def stand_in_features(x, mask_np, size, f_clean):
     u, v_up = flow[..., 0], -flow[..., 1]
     vort = t_grad(v_up, 2) + t_grad(u, 1)                              # dv/dx - du/dy with d/dy = -d/drow
     div = t_grad(flow[..., 0], 2) + t_grad(flow[..., 1], 1)
-    vt = torch.stack([flow[t][m[t]].mean(0) for t in range(len(flow))])   # T-1, 2
+    keep = [t for t in range(len(flow)) if bool(m[t].any())]           # as pvd.physics: frames with an empty mask are dropped
+    if len(keep) < 3:
+        raise ValueError(f"only {len(keep)} frames with a non-empty motion mask")
+    vt = torch.stack([flow[t][m[t]].mean(0) for t in keep])            # (frames kept), 2
     a = vt[1:] - vt[:-1]; am = a.norm(dim=1)
     d = (flow[1:] - flow[:-1]).norm(dim=-1); mm = m[1:] & m[:-1]
     mean = vt.mean(0)
@@ -200,6 +203,7 @@ def bpda(k, eps, steps=STEPS):
     for i in range(steps):
         x.requires_grad_(True)
         g, = torch.autograd.grad(stand_in_logit(stand_in_features(x, mask, size, f0)), x)
+        assert torch.isfinite(g).all() and g.abs().sum() > 0, f"{k}: gradient not finite or all zero at step {i}"
         x = (x.detach() - a * g.sign()).clamp(x0 - e, x0 + e).clamp(0, 1)
         if (i + 1) % 5 == 0 or i == steps - 1:
             xr = (x * 255).round() / 255
@@ -255,9 +259,9 @@ display(summ.round(3))
 # Full run 2026-11-22: 12 SVD fakes (held-out matched-fakes scenes), BPDA 15 steps at ε = 4, 8, 16, 32 grey levels. Twelve clips: a demonstration, not a rate. The cell below prints the numbers.
 #
 # 1. **A detector with no gradient can still be attacked.** The physics detector runs numpy statistics on RAFT flow, so no gradient reaches the pixels. A differentiable stand-in (RAFT with 6 updates, the clean motion mask frozen, the 12 statistics rewritten in torch with soft tails) is close enough: its P(fake) is within 0.2 of the true one on all 12 clips, and the attack keeps the version the *true* pipeline scores lowest.
-# 2. **It works at 4 grey levels.** Clean, the detector flags 9 of 12 fakes (median P(fake) 0.430, threshold 0.386). After BPDA at ε = 4 it flags 2 of 12 (median 0.095). Random noise of the same size flags 10 of 12. Caveat: the threshold is the 90th percentile of only 22 real takes from the test scenes, so it is itself uncertain.
-# 3. **Two clips stay flagged at every budget, probably because they were never attacked (a bug; review 2026-11-22, not yet confirmed by a rerun).** 2 of 12 stay flagged from ε = 4 to ε = 32, and the median does not fall steadily (0.095, 0.168, 0.125, 0.060 at ε = 4, 8, 16, 32). Section 1 shows the stand-in's `acc_cv` is NaN for exactly two clips (928553e269, 36288be7af), both flagged clean. In `stand_in_features`, a frame with an empty motion mask gives a NaN mean; `torch.where` in `stand_in_logit` replaces the value but not its gradient, so the step for those clips is NaN or zero and the attack keeps the clean clip. Fix: drop empty-mask frames as `pvd.physics` does, assert a finite gradient, print one row per clip, rerun. Until then the true BPDA result is between 2 of 12 and 0 of 12 flagged.
-# 4. **No transfer to V-JEPA; the opposite.** V-JEPA flags 12 of 12 after every attack, and its median P(fake) rises with the budget: 0.029 clean, 0.074 at ε = 4, 0.425 at ε = 16, 0.598 at ε = 32. With notebook 07: each attack fools the detector it is aimed at and does not fool the other. Only this attack, at ε ≥ 16, clearly makes clips look more fake to the other detector; notebook 07's ε = 2 attack did not (physics median 0.447 -> 0.411).
+# 2. **It works at 4 grey levels, on every clip.** Clean, the detector flags 9 of 12 fakes (median P(fake) 0.430, threshold 0.386). After BPDA at ε = 4 it flags 0 of 12 (median 0.120), and 0 of 12 at every larger budget (median 0.121, 0.105, 0.057 at ε = 8, 16, 32). Random noise of the same size flags 10 of 12 at ε = 4 and 11 of 12 at ε = 32. Caveat: the threshold is the 90th percentile of only 22 real takes from the test scenes, so it is itself uncertain.
+# 3. **A bug hid two clips from the attack (found by review 2026-11-22, fixed and rerun the same day).** The first run left 2 of 12 flagged at every budget. For exactly those two clips (928553e269, 36288be7af) some frames have an empty motion mask; their mean motion was NaN, so the stand-in's `acc_cv` was NaN, and `torch.where` replaced the value but not its gradient, so the attack never moved them. The stand-in now drops empty-mask frames as `pvd.physics` does (`acc_cv` 1.02 and 1.03 against the true 0.968 and 1.04), and every BPDA step asserts a finite, non-zero gradient. Lesson: a NaN that is patched in the forward pass can still poison the backward pass silently.
+# 4. **No transfer to V-JEPA; the opposite.** V-JEPA flags 12 of 12 after every attack, and its median P(fake) rises with the budget: 0.029 clean, 0.107 at ε = 4, 0.269 at ε = 8, 0.569 at ε = 16, 0.932 at ε = 32. With notebook 07: each attack fools the detector it is aimed at and does not fool the other. Only this attack, at ε ≥ 16, clearly makes clips look more fake to the other detector; notebook 07's ε = 2 attack did not (physics median 0.447 -> 0.411).
 # 5. **So two different detectors are a real defence against a one-detector attacker,** and a joint attack (one change against both losses, as in notebook 06) is the obvious next test. It is not run here.
 
 # %%
