@@ -8,6 +8,7 @@ What does an AI-image detector learn from a famous benchmark: the generator, or 
 |---|---|---|
 | [`01_fake_or_jpeg`](notebooks/01_fake_or_jpeg.ipynb) | GenImage's format leak (every real image a JPEG, every generated one a PNG), detectors that never look at the picture, JPEG blockiness, a frozen CLIP ViT-L/14 + linear probe (the UnivFD recipe) before and after equalising format and size, leave-one-generator-out | Apple MPS / GPU, about 25 min (CLIP features cached) |
 | [`02_which_generator`](notebooks/02_which_generator.ipynb) | generator attribution with the cached CLIP features: confusion matrix, raw vs equalised files, leave-one-generator-out (does it notice a new generator?), transfer to the Unbiased copies | CPU, about 2 min (needs the 01 cache) |
+| [`03_synthbuster`](notebooks/03_synthbuster.ipynb) | Synthbuster (Bammey 2023): 9 newer generators (DALL·E 3, Midjourney v5, Firefly, SD-XL ...) against the GenImage CLIP probe and Wang's ResNet-50 at fixed false-alarm rates; control: real video frames at the same threshold | MPS, about 15 min (features cached after the first run) |
 
 ## Data
 
@@ -50,3 +51,9 @@ Ojha et al. 2023 (UnivFD), "Towards Universal Fake Image Detectors that Generali
 * **An unseen generator is not noticed:** held out of training, it is flagged "unknown" in 7-19% of images (5% for known ones) and otherwise given a wrong name; Midjourney is called real 43% of the time.
 * **Known generators survive a re-save:** Tiny -> Unbiased JPEG copies, 82.9% (7 classes, fakes only).
 
+## Measured in notebook 03 (Synthbuster, 1,000 images per generator, 2026-11-22)
+
+* **CLIP probe (trained on GenImage):** catches 64-95% per generator at 5% false alarms, but flags 63.5% of real video frames at the same threshold: it separates "ImageNet photo" from everything else. The numbers cannot be read as detection without the matched RAISE-1k reals (registration form; not downloaded).
+* **Wang ResNet-50 (ProGAN):** flags 2.3% of real video frames (calibrated), catches 0.2-15% of most generators; SD 2 40.6%; DALL·E 3 AUC 0.292 (scored more real than real).
+
+Data: `curl -L -o data/synthbuster/synthbuster.zip 'https://zenodo.org/records/10066460/files/synthbuster.zip?download=1'` (12.37 GB, CC BY-NC-SA 4.0); the notebook reads the PNGs from the zip.
