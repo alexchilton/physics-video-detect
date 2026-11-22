@@ -193,8 +193,10 @@ if examples:
 # ## 2 · Control: the same number of pixels at random
 #
 # For every attacked image: 400 random candidates (random places, random colours), the best of them kept. If random pixels fooled the network as often, the search would be doing nothing.
+# 400 random tries are 100 times fewer queries than the evolution may spend (POP x (ITERS + 1) = 40,400), so a second column gives random search the same budget (review M4, 2026-11-22).
 
 # %%
+N_EQ = POP * (ITERS + 1)
 crow = []
 for d in [1, 3, 5]:
     for n, i in enumerate(attack_idx):
@@ -202,7 +204,15 @@ for d in [1, 3, 5]:
         g = torch.Generator().manual_seed(1000 + n)
         cand = (torch.rand(400, 5 * d, generator=g) * torch.tensor([31, 31, 255, 255, 255] * d)).to(DEV)
         p = probs(apply(img, cand, d))
-        crow.append({"pixels": d, "fooled by best of 400 random": bool((p.argmax(1) != int(yte[i])).any())})
+        hit400 = bool((p.argmax(1) != int(yte[i])).any())
+        hit_eq = hit400
+        for c0 in range(400, N_EQ, 4000):                 # the same 400 first, then more draws up to the evolution's budget
+            if hit_eq:
+                break
+            m = min(4000, N_EQ - c0)
+            cand = (torch.rand(m, 5 * d, generator=g) * torch.tensor([31, 31, 255, 255, 255] * d)).to(DEV)
+            hit_eq = bool((probs(apply(img, cand, d)).argmax(1) != int(yte[i])).any())
+        crow.append({"pixels": d, "fooled by best of 400 random": hit400, f"fooled by best of {N_EQ:,} random (equal effort)": hit_eq})
 ctrl = pd.DataFrame(crow).groupby("pixels").mean().reset_index()
 display(ctrl.round(3))
 
@@ -249,8 +259,8 @@ display(ftab.round(3))
 #
 # Full run 2026-11-22 (50 min on MPS): a small CNN trained here for 15 epochs (CIFAR-10 test accuracy 0.899), 200 correctly classified test images, differential evolution with the paper's population 400 and 100 generations. One seed. The cell below prints the numbers.
 #
-# 1. **One pixel fools the network on 25.5% of the images; 3 pixels on 58.5%, 5 on 63.0%.** (Rerun 2026-11-22 after the review's L7 fix, which also counts a success in the last generation: no measurable change; 3 pixels moved 59.0% -> 58.5%, one image, which the fix cannot cause, so MPS run-to-run noise.) The paper reports about 70% for one pixel on its CIFAR networks (AllConv, NiN, VGG16). Our network and training differ, so the gap is not a failed reproduction; I have not tested which difference causes it.
-# 2. **The search matters, not only the budget.** The best of 400 random changes of the same size fools it on 15.0%, 26.0% and 30.5%: the evolution roughly doubles the rate at every pixel count. The comparison is not equal effort: the control tries 400 candidates, the evolution up to 40,400 (400 × 101 generations), so it shows that the search helps, not that it beats random search at the same cost.
+# 1. **One pixel fools the network on 25.5% of the images; 3 pixels on 58.5%, 5 on 63.5%.** (Third full run, 2026-11-22 after the review's L7 and M4 changes: 25.5 / 58.5 / 63.5%; the runs before gave 59.0 and 63.0 at 3 and 5 pixels, one image each way, which is MPS run-to-run noise.) The paper reports about 70% for one pixel on its CIFAR networks (AllConv, NiN, VGG16). Our network and training differ, so the gap is not a failed reproduction; I have not tested which difference causes it.
+# 2. **The search beats random at the same cost, but not by much at one pixel.** Random changes of the same size, best of 400: 15.0%, 26.0% and 30.5%. Best of 40,400, the evolution's own budget (400 x 101 generations): 23.0%, 39.5% and 49.0%. So at 1 pixel the evolution (25.5%) is barely ahead of random search with the same queries; at 3 and 5 pixels it is ahead by 19 and 14.5 points. Most of the one-pixel 'attack' is the budget, not the search.
 # 3. **On a 380 × 380 face crop it does nothing.** The DFDC winner (EfficientNet-B7) keeps all 12 fake crops above 0.5 at 1 and at 5 pixels; the median P(fake) moves from 0.988 to 0.986 (1 pixel) and 0.985 (5 pixels). One pixel is 1/1,024 of a CIFAR image and 1/144,400 of a face crop.
 # 4. **Caveat:** on B7 the search is much smaller than on CIFAR (population 60, 20 generations, because B7 costs about 1,000 times more per evaluation). A full-size search might do better; the near-zero movement of the median suggests not by much (HYPOTHESIS).
 # 5. **The lesson for detectors:** the threat at full resolution is the spread-out change of attacks 01-08 (every pixel by 1-4 grey levels), not a few loud pixels.

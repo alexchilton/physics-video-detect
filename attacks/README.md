@@ -73,7 +73,8 @@ These notebooks measure how small that change can be for the detectors in this r
 
 ## Measured in notebook 09 (full run, 2026-11-22; 200 CIFAR-10 test images, one seed; 12 FF++ fake crops)
 
-* **CIFAR-10 (own CNN, test accuracy 0.899):** 1 / 3 / 5 pixels fool it on 25.5 / 58.5 / 63.0% of images (rerun after the L7 fix: no measurable change) (paper: about 70% for one pixel on its networks). Best of 400 random changes: 15.0 / 26.0 / 30.5%.
+* **CIFAR-10 (own CNN, test accuracy 0.899):** 1 / 3 / 5 pixels fool it on 25.5 / 58.5 / 63.5% of images (third full run 2026-11-22; earlier runs 59.0 / 63.0 at 3 / 5, MPS noise) (paper: about 70% for one pixel on its networks).
+* **Random search at the same cost (40,400 candidates, review M4):** 23.0 / 39.5 / 49.0% (best of 400: 15.0 / 26.0 / 30.5%). At 1 pixel the evolution is barely ahead of random; at 3 and 5 pixels by 19 and 14.5 points.
 * **DFDC winner on 380 × 380 crops:** 0 of 12 fooled at 1 and 5 pixels (smaller search: population 60, 20 generations).
 
 ## Measured in notebook 10 (full run, 2026-11-22; 70 FF++ crops both seeds get right)
