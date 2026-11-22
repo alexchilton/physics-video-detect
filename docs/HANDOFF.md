@@ -1,4 +1,4 @@
-# Handoff · 2026-11-21 evening (updated 04:45, 2026-11-22)
+# Handoff · 2026-11-21 evening (updated 04:50, 2026-11-22)
 
 State of the deepfake tutorial work, written before a planned stop (2026-11-22, 10:00: Microsoft exam, all Claude sessions closed).
 Read this first when resuming; then `git log --oneline | head -20`.
@@ -69,6 +69,7 @@ Next, data on disk, no download:
 12d. RUNNING since 04:16: attacks 06 full (120 images), logs/attacks06_full.log, ESTIMATE done ~07:00; its notebook and src are untracked until then (quick-run notebook on disk). Downloading In-the-Wild audio (8.16 GB, public, no form) to data/in_the_wild/, logs/dl_in_the_wild.log; not yet used by any notebook.
 12e. DONE: voice 05 In-the-Wild (downloaded, unzipped in data/in_the_wild, features cached in data/in_the_wild/features): silence shortcut reverses; LA-trained LFCC EER 0.171 -> 0.575 in the wild; trained in the wild 0.072. Zip kept (8.16 GB) until Alex decides.
 12f. DONE: voice 06 WaveFake (zip 28.92 GB + LJSpeech 2.75 GB downloaded, kept; 2,000-sentence subset extracted): silence at chance; LA-trained LFCC 0.30-0.49; trained on WaveFake, unseen vocoder 0.005-0.065. Disk free 72 GiB after it.
+12g. WAITING for MPS: images 03 Synthbuster (zip 12.37 GB in data/synthbuster, CC BY-NC-SA, read from the zip, not extracted; src images/notebooks/src/03_synthbuster.py written, not run): CLIP probe + Wang ResNet-50 per generator at 5%/1% false alarms set on held-out GenImage reals (RAISE reals need a form: not used). Runs after attacks 06 full. LTX-Video (matched fakes part 2) NOT started: weights ~15 GB+ (ESTIMATE) and ~20 min/clip on MPS do not fit before 10:00.
 12. IN PROGRESS (Alex 00:00: "yes to 7,8,9 and anything else possible"): attacks 06 ensemble transfer (Liu 2017, running), 07 PGD through V-JEPA + physics transfer, 08 BPDA on flow physics (Athalye 2018), 09 one-pixel (Su 2019, CIFAR + B7). Sources written in attacks/notebooks/src; 07-09 not yet run. After them: haggis demo notebook, B7 second seed checkpoint, then public no-form downloads one at a time (In-the-Wild, WaveFake, Synthbuster, LTX-Video), size stated first.
 13. Paper-reproduction series (Alex 2026-11-21 "sure"): order Carlini & Farid (02), Hussain 2021 + Athalye EOT (survive JPEG/H.264), Goodfellow FGSM, Liu 2017 ensemble transfer, Athalye BPDA on flow physics, Su one-pixel. Downloads for these: timm ImageNet models, CIFAR-10, RAFT.
 7. DONE: I5 attribution (images 02): 76.3% closed set; unseen generator flagged unknown 7-19%.
