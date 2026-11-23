@@ -14,6 +14,7 @@ To do (audit 2026-11-22 23:05, picture counts include charts):
 - markdown image links (blank): dfdc 04, voice 03.
 - thin: attacks 08 (0), attacks 09, dfdc 06, notebooks 06 (1 each); attacks 01/04/06/07/10, images 02/03, voice 02/04/06 (2 each); wild 01 haggis (no GIF of the reel).
 - CPU-only first (voice, images, wild, the two link fixes); attacks need MPS (busy with hotosm H33 until ~06:00 on 2026-11-23).
+Done 2026-11-23: attacks 08 (BPDA example, eff1fb3), 09 (CIFAR grid + pixel scale, c7290a0), 01 (controls strip, f8016b1), 04 (channel residue, d068f7b). Left: attacks 10 (running), 06, 07; notebooks 06; wild 01 haggis GIF.
 Data: all of data/ is on Drive or in git (docs/data_manifest.md). Alex 2026-11-23 00:20: delete AS WE GO, each dataset as soon as its last notebook in this pass is pushed.
 Deleted 2026-11-23 00:26 (each matched its Drive copy): lavdf/, in_the_wild/ (features kept, in git), raw/nexar, raw/ucf_crime, wavefake/generated_audio.zip (extracted copy kept for voice 06). Free went 18 -> 101 GiB.
 synthbuster.zip was deleted too and restored from Drive (images 03 reads the zip directly; check the NOTEBOOK, not only src/pvd, before deleting).
