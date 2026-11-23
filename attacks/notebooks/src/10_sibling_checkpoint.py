@@ -82,6 +82,19 @@ print(f"correlation of the two seeds' P(fake): {np.corrcoef(P0['111'], P0['555']
       f"({(ok & (y == 1)).sum()} fakes, {(ok & (y == 0)).sum()} reals): these are attacked")
 
 # %% [markdown]
+# **The two checkpoints, side by side.** Each dot is one clean crop (no face shown): its P(fake) from seed 111 against seed 555.
+# Siblings trained from the same recipe agree closely; the attack question is whether a change made on one moves the other the same way.
+
+# %%
+fig, ax = plt.subplots(figsize=(5.2, 5))
+for lab, c, name in [(1, "tab:red", "fake"), (0, "tab:blue", "real")]:
+    ax.scatter(P0["111"][y == lab], P0["555"][y == lab], s=18, c=c, alpha=0.7, label=name)
+ax.axvline(0.5, ls=":", c="gray"); ax.axhline(0.5, ls=":", c="gray"); ax.plot([0, 1], [0, 1], c="gray", lw=0.6)
+ax.set_xlabel("P(fake), seed 111"); ax.set_ylabel("P(fake), seed 555"); ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.legend()
+ax.set_title(f"Clean crops: the two seeds agree (r = {np.corrcoef(P0['111'], P0['555'])[0, 1]:.2f})")
+plt.tight_layout(); plt.savefig(OUT / "seeds_scatter.png", dpi=110); plt.show()
+
+# %% [markdown]
 # ## 1 and 2 · Made on one seed, on the other, and on both
 #
 # PGD, 10 steps, rounded to whole grey levels. "made on both" lowers (or raises) the sum of the two logits, the simplest attack on an average.
