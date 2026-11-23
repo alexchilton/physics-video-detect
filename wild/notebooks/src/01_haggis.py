@@ -17,7 +17,7 @@
 # | 3 | The bottle label, frame by frame |
 # | 4 | Lessons |
 #
-# **Data rules.** The reel is a public Facebook post, downloaded with `yt-dlp` for this analysis only; it stays in `data/wild/` (not in git), and only small frames are shown. No face is visible in it: the hikers appear as boots and gloves.
+# **Data rules.** The reel is a public Facebook post, downloaded with `yt-dlp` for this analysis only; it is a small file kept in git under `data/wild/`, and only small frames are shown. No face is visible in it: the hikers appear as boots and gloves.
 
 # %%
 import json

@@ -1,7 +1,7 @@
 # Wild: single clips from the internet
 
 Clips someone sends with the question "is this fake?", run through the repository's detectors one at a time.
-Each clip stays in `data/wild/` (not in git); notebooks show small frames only, and no faces.
+Each clip is a small file kept in git under `data/wild/`; notebooks show small frames only, and no faces.
 
 ## Notebooks
 
