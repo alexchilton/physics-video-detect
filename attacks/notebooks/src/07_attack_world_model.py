@@ -77,6 +77,16 @@ THR = {k: float(np.quantile(test[test.label == "real"][k], 0.9)) for k in ["P(fa
 display(test[["clip_id", "label", "pair_id", "P(fake) V-JEPA", "P(fake) physics"]].sort_values("label").round(3).head(8))
 print("threshold = 90th percentile of the held-out real takes:", {k: round(v, 3) for k, v in THR.items()})
 
+# What a pair looks like: frame 7 of a real Physics-IQ take and of the SVD-XT clip that continues the same first frame.
+pairs = [(f, real[real.group == f.group].iloc[0]) for f in fake.head(3).itertuples()]
+fig, ax = plt.subplots(2, 3, figsize=(12, 6))
+for j, (f, r) in enumerate(pairs):
+    for i, (row, name) in enumerate([(r, "real take"), (f, "SVD-XT fake")]):
+        ax[i, j].imshow(J._view_frames(row, FT.COMMON)[6]); ax[i, j].axis("off")
+        ax[i, j].set_title(f"{name}, scene {f.group}\nP(fake) V-JEPA {float(test.set_index('clip_id').loc[row.clip_id, 'P(fake) V-JEPA']):.3f}", fontsize=9)
+plt.suptitle("Same first frame, then real physics (top) or the generator's guess (bottom); frame 7 of 14", y=1.0)
+plt.tight_layout(); plt.savefig(OUT / "twins.png", dpi=110, bbox_inches="tight"); plt.show()
+
 # %% [markdown]
 # ## 1 · PGD through V-JEPA 2
 #
@@ -150,7 +160,7 @@ def physics_score(x):
     return float(probe_ph.predict_proba(np.array([[f[c] for c in FT.PHYSICS_FEATURES]], float))[0, 1]), f
 
 
-rows = []
+rows, rnds = [], {}
 gen = torch.Generator().manual_seed(0)
 for k, x0 in x0s.items():
     pv0 = torch.sigmoid(vj_logit(x0)).item()
@@ -159,6 +169,7 @@ for k, x0 in x0s.items():
     for eps in EPS:
         rnd = (x0 + (torch.randint(0, 2, x0.shape, generator=gen).to(DEV).float() * 2 - 1) * eps / 255).clamp(0, 1)
         rnd = (rnd * 255).round() / 255
+        rnds[(k, eps)] = rnd
         for name, x in [("PGD on V-JEPA", advs[(k, eps)]), ("random ±eps", rnd)]:
             with torch.no_grad():
                 pv = torch.sigmoid(vj_logit(x)).item()
@@ -180,6 +191,36 @@ ax[2].imshow((0.5 + (advs[(k0, e0)] - x0s[k0])[6].permute(1, 2, 0).cpu().numpy()
 for a in ax:
     a.axis("off")
 plt.tight_layout(); plt.savefig(OUT / "example.png", dpi=120); plt.show()
+
+# %% [markdown]
+# What the physics detector reads is the optical flow, not the pixels. Below: RAFT flow magnitude between frames 7 and 8 of the same clip, clean, after PGD on V-JEPA and after random noise of the same size (one colour scale for all three).
+# Then every clip's two scores before and after, against each detector's threshold.
+
+# %%
+def flow_of(x):
+    fr = FL.resize_short((x.permute(0, 2, 3, 1).cpu().numpy() * 255).round().astype(np.uint8), FT.COMMON.short)
+    return np.linalg.norm(FL.raft(fr)[6], axis=-1)
+
+mags = {"clean": flow_of(x0s[k0]), f"PGD on V-JEPA, eps = {e0}": flow_of(advs[(k0, e0)]), f"random ±{e0}": flow_of(rnds[(k0, e0)])}
+vmax = float(np.percentile(np.concatenate([m.ravel() for m in mags.values()]), 99))
+fig, ax = plt.subplots(1, 3, figsize=(13, 3.6))
+for a, (name, m) in zip(ax, mags.items()):
+    im = a.imshow(m, cmap="viridis", vmin=0, vmax=vmax); a.set_title(f"flow magnitude, {name}", fontsize=10); a.axis("off")
+plt.colorbar(im, ax=ax, fraction=0.02, label="pixels per frame")
+plt.savefig(OUT / "flow.png", dpi=110, bbox_inches="tight"); plt.show()
+
+fig, ax = plt.subplots(1, 2, figsize=(13, 4))
+order = [("clean", 0)] + [(n, e) for e in EPS for n in ["PGD on V-JEPA", "random ±eps"]]
+labels = ["clean"] + [f"{'PGD' if n.startswith('PGD') else 'random'} {e}" for n, e in order[1:]]
+for a, col in zip(ax, ["P(fake) V-JEPA", "P(fake) physics"]):
+    for c in res["clip"].unique():
+        d = res[res["clip"] == c].set_index(["input", "eps"])[col]
+        a.plot(range(len(order)), [d.loc[o] for o in order], "o-", alpha=0.6, lw=1)
+    a.axhline(THR[col], color="crimson", ls="--", lw=1, label="threshold (flags above)")
+    a.set_xticks(range(len(order))); a.set_xticklabels(labels, rotation=20); a.set_title(col + ", one line per clip"); a.legend(fontsize=8)
+    if col.endswith("V-JEPA"):
+        a.set_yscale("log")
+plt.tight_layout(); plt.savefig(OUT / "scores.png", dpi=110, bbox_inches="tight"); plt.show()
 
 # %% [markdown]
 # ## 3 · Control: do we recompute the physics features faithfully?
