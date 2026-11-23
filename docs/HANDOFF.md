@@ -20,8 +20,8 @@ synthbuster.zip was deleted too and restored from Drive (images 03 reads the zip
 Delete next, after the notebook named is executed and pushed:
 - DONE 00:55: celebdf/ (9.5 GB), after dfdc 04 (30ff38b).
 - DONE 00:56: ljspeech/, wavefake/generated_audio/ (7.4 GB), after voice 06 (2f208a5).
-- asvspoof/ LA+PA audio (keep asvspoof/features until _derived is checked): after voice 02, 04, 06 and attacks 03.
-- synthbuster.zip: after images 03.
+- DONE 05:07: asvspoof/ LA+PA audio (24 GB), after voice 02 (9867f2e); voice 04 already had its channel spectrograms, attacks 03 reads no audio. asvspoof/features kept.
+- DONE 05:07: synthbuster.zip (12.4 GB): images 03 already shows one example per generator, no rerun needed.
 - genimage/: after images 02, 03 and attacks 01, 02, 05, 06.
 - ffpp/, dfdc/, cifar10/, weights/: after dfdc 06 and attacks 01, 04, 09, 10.
 - raw/physics_iq, clips/: after attacks 07, 08.
