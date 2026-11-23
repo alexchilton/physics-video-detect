@@ -209,6 +209,19 @@ plt.tight_layout(); plt.savefig(OUT / "clip_example.png", dpi=120); plt.show()
 # * **random ±ε noise** (every pixel moved by exactly ±ε at random): if it flips as much as PGD, the detector is merely fragile, not attacked.
 # * **saving as PNG** rounds every pixel to a whole grey level; for ε = 0.5 that alone can erase the attack.
 # * **JPEG q90** is the ordinary re-save of every platform. An attack that dies there needs a lossless channel, or must be optimised through JPEG (not done here).
+#
+# The same generated image as in section 2, through each control: what the CLIP probe says after each one.
+
+# %%
+g = torch.Generator().manual_seed(0)
+rnd1 = (x0 + (torch.randint(0, 2, x0.shape, generator=g).to(x0.device).float() * 2 - 1) / 255).clamp(0, 1)
+png1 = (adv * 255).round() / 255
+views = [("clean", x0), ("PGD, eps = 1", adv), ("random ±1 noise", rnd1), ("PGD, saved as PNG", png1), ("PGD, re-saved JPEG q90", jpeg(adv, 90))]
+fig, ax = plt.subplots(1, len(views), figsize=(17, 3.8))
+for a_, (name, v) in zip(ax, views):
+    a_.imshow(v[0].permute(1, 2, 0).cpu()); a_.set_title(f"{name}\nP(fake) {clip_prob(v)[0]:.2f}", fontsize=9); a_.axis("off")
+plt.suptitle("One generated image through the controls (threshold 0.5)", fontsize=10, y=1.06)
+plt.tight_layout(); plt.savefig(OUT / "controls_example.png", dpi=110, bbox_inches="tight"); plt.show()
 
 # %% [markdown]
 # ## 4 · Lessons
