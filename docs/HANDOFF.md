@@ -14,7 +14,7 @@ To do (audit 2026-11-22 23:05, picture counts include charts):
 - markdown image links (blank): dfdc 04, voice 03.
 - thin: attacks 08 (0), attacks 09, dfdc 06, notebooks 06 (1 each); attacks 01/04/06/07/10, images 02/03, voice 02/04/06 (2 each); wild 01 haggis (no GIF of the reel).
 - CPU-only first (voice, images, wild, the two link fixes); attacks need MPS (busy with hotosm H33 until ~06:00 on 2026-11-23).
-Done 2026-11-23: attacks 08 (BPDA example, eff1fb3), 09 (CIFAR grid + pixel scale, c7290a0), 01 (controls strip, f8016b1), 04 (channel residue, d068f7b). Left: attacks 10 (running), 06, 07; notebooks 06; wild 01 haggis GIF.
+Done 2026-11-23: attacks 08 (BPDA example, eff1fb3), 09 (CIFAR grid + pixel scale, c7290a0), 01 (controls strip, f8016b1), 04 (channel residue, d068f7b). attacks 10 (75712dc). Left: attacks 06 (running), 07; notebooks 06; wild 01 haggis GIF.
 Data: all of data/ is on Drive or in git (docs/data_manifest.md). Alex 2026-11-23 00:20: delete AS WE GO, each dataset as soon as its last notebook in this pass is pushed.
 Deleted 2026-11-23 00:26 (each matched its Drive copy): lavdf/, in_the_wild/ (features kept, in git), raw/nexar, raw/ucf_crime, wavefake/generated_audio.zip (extracted copy kept for voice 06). Free went 18 -> 101 GiB.
 synthbuster.zip was deleted too and restored from Drive (images 03 reads the zip directly; check the NOTEBOOK, not only src/pvd, before deleting).
@@ -24,7 +24,7 @@ Delete next, after the notebook named is executed and pushed:
 - DONE 05:07: asvspoof/ LA+PA audio (24 GB), after voice 02 (9867f2e); voice 04 already had its channel spectrograms, attacks 03 reads no audio. asvspoof/features kept.
 - DONE 05:07: synthbuster.zip (12.4 GB): images 03 already shows one example per generator, no rerun needed.
 - genimage/: after images 02, 03 and attacks 01, 02, 05, 06.
-- ffpp/, dfdc/, cifar10/, weights/: after dfdc 06 and attacks 01, 04, 09, 10.
+- DONE 14:08: ffpp/, dfdc/ (crops, models, unpacked x; the zip is on Drive), cifar10/, weights/ (26 GB), after attacks 10 (75712dc); each rclone check 0 differences (logs/predelete_check.log). Free 84 -> 110 GiB.
 - raw/physics_iq, clips/: after attacks 07, 08.
 - Last: the whole local repo, once git status is clean and pushed. cache -> _derived/cache: DONE 10:27, rclone check 0 differences, 40,251 matching files.
 
