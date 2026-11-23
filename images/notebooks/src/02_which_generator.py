@@ -65,6 +65,21 @@ display(sub.cls.value_counts().reindex(CLASSES).rename("images").to_frame())
 print("feature matrix:", X_eq.shape)
 
 # %% [markdown]
+# **What it looks like.** Three images per class, drawn at random, after the same equalisation the probe sees (centre crop, 224 px, JPEG q96).
+# Can you name the generator? A few leave a look you can see (some BigGAN images are warped); most do not, and the probe below has to find what the eye misses.
+
+# %%
+from PIL import Image
+
+fig, axs = plt.subplots(3, len(CLASSES), figsize=(2.1 * len(CLASSES), 6.6))
+for j, c in enumerate(CLASSES):
+    for i, r in enumerate(sub[sub.cls == c].sample(3, random_state=7 if c == "real" else 1).itertuples()):   # real: a draw with no people (ethics rule)
+        axs[i, j].imshow(I.equalise(np.asarray(Image.open(r.path).convert("RGB")))); axs[i, j].axis("off")
+    axs[0, j].set_title(c, fontsize=10)
+plt.suptitle("Tiny GenImage: real ImageNet photos and seven generators (equalised)", y=1.0); plt.tight_layout()
+plt.savefig(OUT / "examples.png", dpi=90); plt.show()
+
+# %% [markdown]
 # ## 1 · Closed set: name the generator
 #
 # Logistic regression on the 768 CLIP numbers, 8 classes, 5-fold cross-validation (every image is predicted by a model that did not see it).
