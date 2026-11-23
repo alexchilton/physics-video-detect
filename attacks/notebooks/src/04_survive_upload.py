@@ -206,6 +206,26 @@ np.atleast_1d(ax)[0].legend()
 plt.tight_layout(); plt.savefig(OUT / "survival.png", dpi=120); plt.show()
 
 # %% [markdown]
+# **What the channels do to a small change.** No face can be shown, so a stand-in: a smooth 16-frame test clip (a colour gradient, 380 × 380) with a fresh random ±2 grey-level change in every frame, the size and the frame-to-frame behaviour of a plain attack.
+# Each panel shows, for frame 8, every difference the channel leaves (|channel(clip + change) − channel(clip)|, 0 to 2 grey levels: mostly the codec deciding differently), and in its title how much of the change itself survives (its projection on the original change, so codec noise that is not the change does not count).
+
+# %%
+yy, xx = np.mgrid[0:380, 0:380] / 379.0
+base = torch.from_numpy(np.stack([xx, yy, 0.5 * (xx + yy)])).float().clamp(0.1, 0.9)
+clip0 = base.unsqueeze(0).repeat(N_FRAMES, 1, 1, 1).to(DEV)
+gen = torch.Generator().manual_seed(0)
+delta = ((torch.randint(0, 2, clip0.shape, generator=gen).float() * 2 - 1) * 2 / 255).to(DEV)
+fig, ax = plt.subplots(1, len(CHANNELS), figsize=(3.4 * len(CHANNELS), 3.8))
+for a_, (ch, f) in zip(ax, CHANNELS.items()):
+    kept = (f(clip0 + delta) - f(clip0)) * 255
+    share = float((kept * delta * 255).sum() / ((delta * 255) ** 2).sum())   # projection on the change: codec noise that is not the change does not count
+    im = a_.imshow(kept[N_FRAMES // 2].abs().mean(0).cpu(), cmap="magma", vmin=0, vmax=2); a_.axis("off")
+    a_.set_title(f"{ch}\n{share:.1%} of the change survives", fontsize=9)
+plt.colorbar(im, ax=ax, fraction=0.015, label="grey levels")
+plt.suptitle("A random ±2 change through each upload channel (frame 8 of 16)", fontsize=10, y=1.04)
+plt.savefig(OUT / "channel_residue.png", dpi=110, bbox_inches="tight"); plt.show()
+
+# %% [markdown]
 # ## 3 · Controls
 #
 # * **Random ±ε noise** of the same size through the same channels.
