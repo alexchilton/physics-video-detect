@@ -25,7 +25,7 @@ Delete next, after the notebook named is executed and pushed:
 - genimage/: after images 02, 03 and attacks 01, 02, 05, 06.
 - ffpp/, dfdc/, cifar10/, weights/: after dfdc 06 and attacks 01, 04, 09, 10.
 - raw/physics_iq, clips/: after attacks 07, 08.
-- Last: the whole local repo, once cache -> _derived/cache is checked with 0 differences and git status is clean and pushed.
+- Last: the whole local repo, once git status is clean and pushed. cache -> _derived/cache: DONE 10:27, rclone check 0 differences, 40,251 matching files.
 
 ## 1 · What is finished and pushed
 
