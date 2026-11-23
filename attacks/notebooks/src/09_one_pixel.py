@@ -62,6 +62,17 @@ Xtr, ytr = map(np.concatenate, zip(*[read(CIFAR / f"data_batch_{i}.bin") for i i
 Xte, yte = read(CIFAR / "test_batch.bin")
 print(f"train {Xtr.shape}, test {Xte.shape}; classes: {np.bincount(ytr)}")
 
+# %% [markdown]
+# **What it looks like.** Two test images per class, at their real 32 × 32 size, enlarged without smoothing: one pixel is one visible square.
+
+# %%
+fig, axs = plt.subplots(2, 10, figsize=(15, 3.4))
+for c in range(10):
+    for r, i in enumerate(np.flatnonzero(yte == c)[:2]):
+        axs[r, c].imshow(Xte[i].transpose(1, 2, 0), interpolation="nearest"); axs[r, c].axis("off")
+    axs[0, c].set_title(CLASSES[c], fontsize=9)
+plt.suptitle("CIFAR-10 test images, 32 × 32", fontsize=10); plt.tight_layout(); plt.savefig(OUT / "cifar_examples.png", dpi=110); plt.show()
+
 
 def net():
     def blk(i, o, s=1):
@@ -221,6 +232,18 @@ display(ctrl.round(3))
 #
 # The DFDC winner sees 380 × 380 face crops: 144,400 pixels, against 1,024 on CIFAR. One pixel is 0.0007% of the crop.
 # Attacked: fake crops the winner scores above 0.5; success = the score drops below 0.5. The search is smaller than on CIFAR (B7 is about 1,000 times more expensive to run): population and generations as in the settings cell.
+#
+# The diagram draws both to scale: the same single red pixel on a CIFAR image and on a face crop (a grey canvas stands in for the face: no FF++ faces are shown).
+
+# %%
+fig, axs = plt.subplots(1, 2, figsize=(10, 4.6), gridspec_kw={"width_ratios": [32, 380]})
+for ax, n in zip(axs, [32, 380]):
+    canvas = np.full((n, n, 3), 0.8); canvas[n // 2, n // 2] = [1, 0, 0]
+    ax.imshow(canvas, interpolation="nearest"); ax.set_xticks([0, n - 1]); ax.set_yticks([0, n - 1])
+    ax.set_title(f"{n} × {n}\none pixel = {100 / n ** 2:.4f}%", fontsize=9)
+axs[1].add_patch(plt.Circle((190, 190), 12, fill=False, color="red", lw=1))
+plt.suptitle("The same one-pixel budget, drawn to scale (red circle marks the pixel on the crop)", fontsize=10)
+plt.tight_layout(); plt.savefig(OUT / "pixel_scale.png", dpi=110); plt.show()
 
 # %%
 model_b7 = D.load_winner()
