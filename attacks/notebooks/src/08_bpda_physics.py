@@ -228,12 +228,12 @@ def vj_score(x):
     return float(probe_vj.predict_proba(e[None])[0, 1])
 
 
-rows = []
+rows, ADV = [], {}
 gen = torch.Generator().manual_seed(0)
 for k, x0 in X0.items():
     rows.append({"clip": k, "eps": 0, "input": "clean", "P(fake) physics (true)": true_score(clean[k][0]), "P(fake) V-JEPA": vj_score(x0)})
     for eps in EPS:
-        adv, s = bpda(k, eps)
+        adv, s = bpda(k, eps); ADV[(k, eps)] = adv
         rnd = ((x0 + (torch.randint(0, 2, x0.shape, generator=gen).to(DEV).float() * 2 - 1) * eps / 255).clamp(0, 1) * 255).round() / 255
         rows.append({"clip": k, "eps": eps, "input": "BPDA on physics", "P(fake) physics (true)": s, "P(fake) V-JEPA": vj_score(adv)})
         rows.append({"clip": k, "eps": eps, "input": "random ±eps", "P(fake) physics (true)": true_score(true_features(rnd)[0]), "P(fake) V-JEPA": vj_score(rnd)})
@@ -244,6 +244,33 @@ summ = res.groupby(["input", "eps"], sort=False).agg(clips=("clip", "size"), phy
                                                      physics_flags=("physics flags", "mean"), vjepa_median=("P(fake) V-JEPA", "median"),
                                                      vjepa_flags=("V-JEPA flags", "mean")).reset_index()
 display(summ.round(3))
+
+# %% [markdown]
+# **What it looks like.** The clip the detector is surest about when clean, at the smallest budget (ε = 4): a frame before and after the attack, the change (amplified to fill the colour scale), and the optical flow the physics detector measures, before and after.
+# The pixel change is faint grain. The flow, which is what the detector reads, is what the attack moves: colour is the direction of motion, its strength the speed (white = still).
+
+# %%
+# the clip the detector is surest about when clean, at the smallest budget (the headline: ε = 4 is enough)
+k0 = res[res["input"] == "clean"].set_index("clip")["P(fake) physics (true)"].idxmax(); e0 = min(EPS)
+t0 = FT.COMMON.frames // 2
+def flow_and_frames(x):
+    fr = FL.resize_short((x.permute(0, 2, 3, 1).cpu().numpy() * 255).round().clip(0, 255).astype(np.uint8), FT.COMMON.short)
+    return fr, FL.raft(fr)
+fr_c, fl_c = flow_and_frames(X0[k0]); fr_a, fl_a = flow_and_frames(ADV[(k0, e0)])
+d = np.abs(fr_a[t0].astype(float) - fr_c[t0].astype(float)).mean(-1)
+vmax = float(np.percentile(np.linalg.norm(np.concatenate([fl_c[t0], fl_a[t0]]), axis=-1), 99))   # one scale for both flow panels
+df = np.linalg.norm(fl_a[t0] - fl_c[t0], axis=-1); dmax = float(np.percentile(df, 99))
+sc = res[(res["clip"] == k0) & (res["input"].isin(["clean", "BPDA on physics"])) & (res["eps"].isin([0, e0]))]["P(fake) physics (true)"].tolist()
+fig, axs = plt.subplots(2, 3, figsize=(14, 7.5))
+axs[0, 0].imshow(fr_c[t0]); axs[0, 0].set_title(f"clean frame (P(fake) physics {sc[0]:.2f})")
+axs[0, 1].imshow(fr_a[t0]); axs[0, 1].set_title(f"after BPDA, ±{e0}/255 (P(fake) physics {sc[1]:.2f})")
+im = axs[0, 2].imshow(d, cmap="magma", vmin=0, vmax=e0); axs[0, 2].set_title(f"|change|, grey levels (0 to {e0})"); plt.colorbar(im, ax=axs[0, 2], fraction=0.04)
+axs[1, 0].imshow(viz.flow_to_rgb(fl_c[t0], vmax)); axs[1, 0].set_title("RAFT flow, clean")
+axs[1, 1].imshow(viz.flow_to_rgb(fl_a[t0], vmax)); axs[1, 1].set_title("RAFT flow, after BPDA")
+im = axs[1, 2].imshow(df, cmap="magma", vmin=0, vmax=dmax); axs[1, 2].set_title("|flow change|, px per frame"); plt.colorbar(im, ax=axs[1, 2], fraction=0.04)
+for a in axs.flat: a.axis("off")
+plt.suptitle(f"{k0}: what BPDA changes in the pixels and in the motion", y=1.0); plt.tight_layout()
+plt.savefig(OUT / "bpda_example.png", dpi=110); plt.show()
 
 # %% [markdown]
 # ## 3 · Controls
