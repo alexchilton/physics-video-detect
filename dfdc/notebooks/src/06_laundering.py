@@ -119,6 +119,30 @@ fs = file_stats(ff[ff.method == "original"].path.iloc[0])
 display(fs.round(1))
 
 # %% [markdown]
+# **What it looks like.** For one frame of the same original: how much each recipe changed every pixel (|laundered − none|, averaged over colour, scaled back to the source size; bright = changed).
+# A difference map, not the frame itself: it shows where the damage goes without showing the person.
+# Every re-encode hits **edges** hardest (the outline of the head, the hair, the on-screen text) and leaves flat areas alone; `screen` adds grain everywhere.
+# The face boundary is where a face-swap detector looks for the seam, so laundering damages exactly its evidence.
+
+# %%
+def diff_maps(src: str) -> dict:
+    out = {}
+    with tempfile.TemporaryDirectory() as d:
+        ref = D.read_frames(launder(src, "none", Path(d) / "ref.mp4"), 8)[0]
+        H, W = ref.shape[1:3]; r0 = ref[4].astype(float)
+        for rec in list(RECIPES)[1:]:
+            f = D.read_frames(launder(src, rec, Path(d) / f"{rec}.mp4"), 8)[0][4]
+            out[rec] = np.abs(cv2.resize(f, (W, H), interpolation=cv2.INTER_CUBIC).astype(float) - r0).mean(-1)
+    return out
+
+dm = diff_maps(ff[ff.method == "original"].path.iloc[0])
+fig, axs = plt.subplots(2, 4, figsize=(15, 6))
+for a, (rec, m) in zip(axs.flat, dm.items()):
+    a.imshow(m, cmap="magma", vmin=0, vmax=30); a.set_title(f"{rec}: mean change {m.mean():.1f} grey levels", fontsize=9); a.axis("off")
+plt.suptitle("Where each laundering recipe changes the frame (|laundered - none|, 0 to 30 grey levels)", y=1.0); plt.tight_layout()
+plt.savefig(OUT / "recipe_diff_maps.png", dpi=110); plt.show()
+
+# %% [markdown]
 # ## 2 · The winner after each recipe
 #
 # For every video and recipe: launder, find the face in 16 frames, score the crops with the B7, aggregate with the winner's rule (as in 04).
