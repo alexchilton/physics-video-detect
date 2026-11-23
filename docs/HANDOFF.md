@@ -25,6 +25,7 @@ Delete next, after the notebook named is executed and pushed:
 - DONE 05:07: synthbuster.zip (12.4 GB): images 03 already shows one example per generator, no rerun needed.
 - genimage/: after images 02, 03 and attacks 01, 02, 05, 06.
 - DONE 14:08: ffpp/, dfdc/ (crops, models, unpacked x; the zip is on Drive), cifar10/, weights/ (26 GB), after attacks 10 (75712dc); each rclone check 0 differences (logs/predelete_check.log). Free 84 -> 110 GiB.
+- DONE 17:03: genimage/ (10 GB; 58,333 files), after attacks 06 (6e7a0c3), the last of 01/02/03/05/06 that read it. Drive held only the two source archives, so the unpacked folder went up as one tar: _derived/genimage_unpacked.tar, md5 bf2bd46d98234c7fbebe69d58154c4c3 local = remote, 11,118,151,680 bytes (logs/genimage_tar.log). Free 138 GiB.
 - raw/physics_iq, clips/: after attacks 07, 08.
 - Last: the whole local repo, once git status is clean and pushed. cache -> _derived/cache: DONE 10:27, rclone check 0 differences, 40,251 matching files.
 
