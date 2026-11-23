@@ -58,6 +58,31 @@ for name, D_ in [("PA", P), ("LA", L)]:
 display(P["train"][0][["speaker", "file", "env", "attack", "label"]].sample(5, random_state=0))
 
 # %% [markdown]
+# **What it looks like.** One speaker in one simulated room (env `aaa`: small room, short reverberation, talker close to the microphone): the bona fide file, a replay with the best attack (`AA`: recorded close, replayed on a good loudspeaker) and the worst (`CC`).
+# Spectrograms (time across, pitch up, bright = loud; 16 kHz files, so up to 8 kHz).
+# The good replay (`AA`) is hard to tell from the real file by eye. The bad one (`CC`) is smeared in time and patchy across the band, the marks of a cheap loudspeaker and a distant recording.
+# A detector has to catch the first kind, and the eye is no help there.
+
+# %%
+from scipy.signal import spectrogram
+
+tr = P["train"][0]
+ENV = "aaa"
+spk = next(s for s in sorted(tr.speaker.unique())
+           if all(((tr.speaker == s) & (tr.env == ENV) & (tr.attack == a)).any() for a in ["bonafide", "AA", "CC"]))
+fig, axs = plt.subplots(1, 3, figsize=(15, 3.6), sharey=True)
+for a, att in zip(axs, ["bonafide", "AA", "CC"]):
+    r = tr[(tr.speaker == spk) & (tr.env == ENV) & (tr.attack == att)].iloc[0]
+    x = A.load(r.path)
+    f, t, S = spectrogram(x, A.SR, nperseg=512, noverlap=384)
+    a.pcolormesh(t, f / 1000, 10 * np.log10(S + 1e-12), cmap="magma", vmin=-120, vmax=-40, shading="auto")
+    a.set_title(f"{'bona fide' if att == 'bonafide' else 'replay ' + att}  ({r.file})", color=REAL_C if att == "bonafide" else FAKE_C, fontsize=10)
+    a.set_xlabel("s")
+axs[0].set_ylabel("kHz")
+fig.suptitle(f"ASVspoof 2019 PA, speaker {spk}, room {ENV}: talker in the room vs a replay of a recording of the talker", fontsize=10)
+plt.tight_layout(); plt.savefig(OUT / "spectrograms_replay.png", dpi=110); plt.show()
+
+# %% [markdown]
 # ## 1 · Half the files "do not open"
 #
 # Reading PA with the usual Python audio library (`soundfile`, which wraps libsndfile and libFLAC) fails on about half the files with *"flac decoder lost sync"*.
