@@ -189,6 +189,56 @@ res2 = pd.DataFrame(rows2).set_index("detector")
 display(res2.round(3))
 
 # %% [markdown]
+# What the re-encoding does, on one scene: the same crop (a quarter of the frame width, placed on the most textured patch) of frame 1, from the real 4K take, from that take re-encoded the way SVD writes its files, and from the SVD clip. The re-encoded take now has SVD's resolution and compression; only what happens next still differs.
+# Then the paired lines of section 2 again, with each fake against its format-matched twin.
+
+# %%
+import cv2
+
+def first_frame(path):
+    cap = cv2.VideoCapture(str(path)); ok, fr = cap.read(); cap.release()
+    assert ok, path
+    return cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)
+
+def busiest_centre(fr, frac=0.25):
+    """Relative (x, y) centre of the most textured crop (variance of the Laplacian on a coarse grid), so the crop shows edges, not wall."""
+    g = cv2.cvtColor(cv2.resize(fr, (640, 360)), cv2.COLOR_RGB2GRAY); lap = cv2.Laplacian(g, cv2.CV_64F) ** 2
+    cw, ch = int(640 * frac), int(640 * frac * 9 / 16); best = (0.5, 0.5, -1)
+    for y in range(0, 360 - ch + 1, 18):
+        for x in range(0, 640 - cw + 1, 32):
+            v = lap[y:y + ch, x:x + cw].mean()
+            if v > best[2]: best = ((x + cw / 2) / 640, (y + ch / 2) / 360, v)
+    return best[:2]
+
+def centre_crop(fr, cx, cy, frac=0.25):
+    h, w = fr.shape[:2]; cw, ch = int(w * frac), int(w * frac * 9 / 16)
+    x0, y0 = int(np.clip(cx * w - cw / 2, 0, w - cw)), int(np.clip(cy * h - ch / 2, 0, h - ch))
+    c = fr[y0:y0 + ch, x0:x0 + cw]
+    return cv2.resize(c, (480, 270), interpolation=cv2.INTER_NEAREST), c.shape[1], c.shape[0]
+
+r0 = real[real.take_num == 1].iloc[0]; f0 = fake[fake.pair_id == r0.pair_id].iloc[0]
+panels = [("real take, as filmed", r0.src_path), ("real take, re-encoded to SVD's format", FMT / f"{r0.clip_id}_svdfmt_src.mp4"), ("SVD-XT clip", f0.src_path)]
+cx, cy = busiest_centre(first_frame(r0.src_path))
+fig, ax = plt.subplots(1, 3, figsize=(15, 3.4))
+for a, (name, path) in zip(ax, panels):
+    img, cw, ch = centre_crop(first_frame(path), cx, cy)
+    a.imshow(img); a.set_title(f"{name}\ncrop = {cw} x {ch} source pixels", fontsize=10); a.axis("off")
+plt.suptitle(f"Frame 1, the same crop (its most textured quarter-width patch), scene {r0.scenario}", y=1.04)
+plt.savefig(OUT / "format_crops.png", dpi=110, bbox_inches="tight"); plt.show()
+
+fig, ax = plt.subplots(1, len(SETS), figsize=(3.2 * len(SETS), 3.4), sharey=True)
+for a, k in zip(ax, SETS):
+    d = te2.assign(s=models[k].predict_proba(X(te2, k))[:, 1])
+    for pid in fake.pair_id:
+        r1 = d[(d.pair_id == pid) & (d.label == "real") & (d.take_num == 1)].s
+        f1 = d[(d.pair_id == pid) & (d.label == "fake")].s
+        if len(r1) and len(f1):
+            a.plot([0, 1], [r1.iloc[0], f1.iloc[0]], "-o", color=viz.FAKE_C if f1.iloc[0] > r1.iloc[0] else "grey", alpha=0.7)
+    a.set(xticks=[0, 1], xticklabels=["real, SVD format", "SVD-XT"], title=k, xlim=(-0.3, 1.3))
+ax[0].set_ylabel("fake probability"); plt.suptitle("After format matching: red = the fake scored higher than its format-matched twin", y=1.02)
+plt.tight_layout(); plt.savefig(OUT / "paired_format_matched.png", dpi=120, bbox_inches="tight"); plt.show()
+
+# %% [markdown]
 # ## 3 · Lessons
 #
 # Written from the run of 2026-11-21 (12 scenes, SVD-XT seed 0, one sample per scene). The cell below prints this run's numbers.
