@@ -103,6 +103,16 @@ X, y = X[all_ok], y[all_ok]
 print(f"{int(all_ok.sum())} of {len(all_ok)} photos classified correctly by all four models")
 
 # %% [markdown]
+# **What is attacked.** Eight of the photos (ImageNet classes inside GenImage's real half), with their true class.
+
+# %%
+cls_name = lambda i: info.index_to_description(int(i)).split(",")[0]
+fig, ax = plt.subplots(1, 8, figsize=(16, 2.6))
+for k, a_ in enumerate(ax):
+    a_.imshow(X[k].permute(1, 2, 0).cpu()); a_.set_title(cls_name(y[k]), fontsize=8); a_.axis("off")
+plt.tight_layout(); plt.savefig(OUT / "photos.png", dpi=110); plt.show()
+
+# %% [markdown]
 # ## 1 · Single, stacked and joint attacks on the held-out model
 #
 # All attacks are PGD, 10 steps, untargeted (raise the loss of the true class), rounded to whole grey levels.
@@ -184,6 +194,21 @@ for held, D in nets.items():
                           "held-out: still right": acc(D, xa, y)})
 tres = pd.DataFrame(trows)
 display(tres.round(3))
+
+# %% [markdown]
+# **One targeted change, seen.** The first held-out model, the joint attack from the other three at eps = 8, on four photos: what each photo is, the class the attacker chose, and what the held-out model now says.
+
+# %%
+held = next(iter(nets)); models = [v for k, v in nets.items() if k != held]
+xa = pgd(models, X[:4], y[:4], 8, target=target[:4]); pa = predict(nets[held], xa)
+fig, ax = plt.subplots(2, 4, figsize=(13, 6.6))
+for k in range(4):
+    ax[0, k].imshow(X[k].permute(1, 2, 0).cpu()); ax[0, k].set_title(f"photo: {cls_name(y[k])}", fontsize=8)
+    hit = "HIT" if pa[k] == target[k] else ("still right" if pa[k] == y[k] else "wrong, not the target")
+    ax[1, k].imshow(xa[k].permute(1, 2, 0).cpu()); ax[1, k].set_title(f"target: {cls_name(target[k])}\n{held} says: {cls_name(pa[k])} ({hit})", fontsize=8)
+for a_ in ax.flat: a_.axis("off")
+plt.suptitle(f"Targeted, joint attack on three models, judged on the held-out {held} (eps = 8)", fontsize=10, y=1.0)
+plt.tight_layout(); plt.savefig(OUT / "targeted_example.png", dpi=110); plt.show()
 
 # %% [markdown]
 # ## 3 · Lessons
